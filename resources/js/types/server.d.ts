@@ -5,14 +5,14 @@
 export type ServerStatus = {
   online: boolean
   address?: string
-  latency: number | null
   motd: string | null
   version: string | null
-  protocol: number | null
   players: number | null
   maxPlayers: number | null
   world: string | null
   gameMode: string | null
+  /** When it said it had started, while it is online */
+  startedAt: string | null
   checkedAt: string
 }
 

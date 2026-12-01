@@ -56,7 +56,6 @@ return [
     'offline' => 'Offline',
     'players' => 'Players',
     'version' => 'Version',
-    'latency' => 'Latency',
     'world' => 'World',
     'server_unreachable' => 'The server does not answer. It may be stopped, restarting or updating.',
     'checked_at' => 'Checked at :time',
@@ -110,4 +109,5 @@ return [
     'backups' => 'Backups',
     'no_backups' => 'No backups found',
     'latest_backup' => 'Latest :time ago',
+    'started' => 'Started',
 ];

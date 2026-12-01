@@ -1,58 +1,79 @@
 <?php
 
+use App\Models\PlayerSession;
 use App\Services\Minecraft\BedrockServerService;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 
 /**
- * A pong as the Bedrock server sends it, with the given text after the header.
+ * systemd says the service is active, or not (is-active exits with 3 then).
  */
-function pong(string $text, string $magic = "\x00\xff\xff\x00\xfe\xfe\xfe\xfe\xfd\xfd\xfd\xfd\x12\x34\x56\x78", int $id = 0x1C): string
+function fakeService(bool $active): void
 {
-    return chr($id).pack('J', 1_700_000_000_000).pack('J', 42).$magic.pack('n', strlen($text)).$text;
+    Process::fake(["'/usr/bin/systemctl' 'is-active' '--quiet' 'bedrock'" => Process::result(exitCode: $active ? 0 : 3)]);
 }
 
 beforeEach(function () {
-    $this->bedrock = new BedrockServerService('127.0.0.1');
+    $this->path = storage_path('framework/testing/bedrock-'.Str::random(8));
+    File::ensureDirectoryExists($this->path);
+    File::put("{$this->path}/server.properties", "server-name=GuadalCraft\ngamemode=survival\nmax-players=10\nlevel-name=GuadalCraft\n");
+
+    $this->log = "{$this->path}/bedrock.log";
+    config(['minecraft.log_path' => $this->log, 'minecraft.log_timezone' => 'Europe/Madrid']);
+
+    $this->bedrock = new BedrockServerService('mine.zalospace.com', 19132, serverPath: $this->path);
 });
 
-it('reads the status from the pong of the server', function () {
-    $status = $this->bedrock->parsePong(pong('MCPE;GuadalCraft;2193;1.26.52;1;10;123456789;Our world;Survival;1;19132;19133;'));
+afterEach(function () {
+    File::deleteDirectory($this->path);
+});
 
-    expect($status)->toBe([
+it('is online when the service runs and its log says it has started', function () {
+    fakeService(active: true);
+    File::put($this->log, implode("\n", [
+        '[2026-12-01 14:47:12:694 INFO] Starting Server',
+        '[2026-12-01 14:47:12:694 INFO] Version: 1.26.52.3',
+        '[2026-12-01 14:47:25:341 INFO] Server started.',
+        '[2026-12-01 14:50:00:000 INFO] Starting Server', // It was restarted
+        '[2026-12-01 14:52:09:243 INFO] Version: 1.26.66.1',
+        '[2026-12-01 14:52:11:359 INFO] Server started.',
+    ])."\n");
+    PlayerSession::factory()->open()->create();
+
+    expect($this->bedrock->status())->toMatchArray([
+        'online' => true,
+        'address' => 'mine.zalospace.com:19132',
         'motd' => 'GuadalCraft',
-        'protocol' => 2193,
-        'version' => '1.26.52',
+        'version' => '1.26.66.1',
         'players' => 1,
         'maxPlayers' => 10,
-        'world' => 'Our world',
-        'gameMode' => 'Survival',
+        'world' => 'GuadalCraft',
+        'gameMode' => 'survival',
+        'startedAt' => '2026-12-01T13:52:11+00:00', // 14:52 in Madrid
     ]);
 });
 
-it('leaves the world and the game mode empty when the server does not say them', function () {
-    $status = $this->bedrock->parsePong(pong('MCPE;Old server;100;1.0.0;0;5'));
+it('is offline while it is starting', function () {
+    fakeService(active: true);
+    File::put($this->log, implode("\n", [
+        '[2026-12-01 14:47:25:341 INFO] Server started.',
+        '[2026-12-01 14:52:00:000 INFO] Starting Server',
+        '[2026-12-01 14:52:00:000 INFO] Version: 1.26.66.1',
+    ])."\n");
 
-    expect($status)->toMatchArray(['world' => null, 'gameMode' => null, 'maxPlayers' => 5]);
+    expect($this->bedrock->status())->toMatchArray(['online' => false, 'startedAt' => null, 'players' => null, 'version' => '1.26.66.1']);
 });
 
-it('ignores what is not the pong of a Bedrock server', function (string $response) {
-    expect($this->bedrock->parsePong($response))->toBeNull();
-})->with([
-    'nothing' => '',
-    'too short' => "\x1C\x00\x01",
-    'another packet' => pong('MCPE;A;1;1.0;0;5', id: 0x01),
-    'another magic' => pong('MCPE;A;1;1.0;0;5', magic: str_repeat("\x00", 16)),
-    'another game' => pong('JAVA;A;1;1.0;0;5'),
-    'too few fields' => pong('MCPE;A;1'),
-]);
+it('is offline when the service does not run, whatever its log says', function () {
+    fakeService(active: false);
+    File::put($this->log, "[2026-12-01 14:47:12:694 INFO] Starting Server\n[2026-12-01 14:47:25:341 INFO] Server started.\n");
 
-it('says a server that does not answer is offline, without throwing', function () {
-    $status = (new BedrockServerService('127.0.0.1', 9, 0.2))->status();
+    expect($this->bedrock->status())->toMatchArray(['online' => false, 'startedAt' => null]);
+});
 
-    expect($status)->toMatchArray([
-        'online' => false,
-        'address' => '127.0.0.1:9',
-        'latency' => null,
-        'players' => null,
-        'version' => null,
-    ]);
+it('is offline when there is no log to tell it', function () {
+    fakeService(active: true);
+
+    expect($this->bedrock->status())->toMatchArray(['online' => false, 'version' => null])
+        ->and($this->bedrock->status()['motd'])->toBe('GuadalCraft');
 });

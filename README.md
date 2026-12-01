@@ -12,7 +12,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 
 - **Public home page**: anybody sees what is not sensitive: whether the server is up, how many have played and are playing, the version and the latest one, the settings of the game, the worlds (the current one marked) and the backups. The users of the panel also see who the players are and how long they have played. Everything is deferred and polled.
 - **Players**: the log of the server is read every minute (only the new lines, surviving rotations) and every connection becomes a session: who has played, who is online and for how long. Players are known by their xuid, so a new gamertag is the same player. The log also gives the full version of the server (the ping only tells three parts).
-- **Live status**: online / offline, version, MOTD, players connected and latency, read with the Bedrock *Unconnected Ping* (RakNet over UDP), cached for a few seconds.
+- **Live status**: online / offline, since when, version, players connected and the name of the server. Bedrock's NetherNet transport no longer answers the classic RakNet ping, so the status comes from the machine itself: the systemd service has to be active and the log has to say the server started. Cached for a few seconds.
 - **One-click upgrades** (admins only): the latest release comes from the same endpoint the download page of minecraft.net uses, so nobody copies links by hand. A queued job downloads and checks it, stops the server, keeps the current installation as a backup, unzips the new one, carries the settings, allowlist, permissions and worlds over, starts it and waits for it to answer. If anything fails after the swap, the previous installation is put back. Every step is logged and shown on the page while it runs.
 
 **Planned**
@@ -34,20 +34,19 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 ```
  Browser ── HTTPS ──▶ RedstonePanel (Laravel + Inertia SSR)
                          │  queue / scheduler
-                         ├── UDP 19132 ──▶ bedrock_server        (status ping)
-                         ├── files ──────▶ worlds, server.properties (same user, same machine)
-                         ├── sudo ───────▶ systemctl stop / start bedrock
+                         ├── files ──────▶ log, worlds, server.properties, backups (same user, same machine)
+                         ├── systemctl ──▶ is-active bedrock (status), and stop / start with sudo
                          └── HTTPS ──────▶ minecraft.net         (latest release, download)
 ```
 
-The status comes from the RakNet *unconnected ping*, the same UDP packet a Bedrock client sends to list a server: it needs no login nor access to the machine. `App\Interfaces\MinecraftServerInterface` has two implementations, chosen by `MINECRAFT_DRIVER`:
+The status comes from the machine of the server: `systemctl is-active` and the end of its log (`Starting Server`, `Version: …`, `Server started.`). `App\Interfaces\MinecraftServerInterface` has two implementations, chosen by `MINECRAFT_DRIVER`:
 
 | Driver | Class | For |
 | --- | --- | --- |
-| `bedrock` | `BedrockServerService` | The real server, at `MINECRAFT_HOST`:`MINECRAFT_PORT` (19132 by default) |
-| `fake` | `FakeServerService` | Tests, local development without the VPS and a public demo: believable data, no network |
+| `bedrock` | `BedrockServerService` | The real server, in the same machine as the panel (`MINECRAFT_HOST`:`MINECRAFT_PORT` is only the address shown to the users) |
+| `fake` | `FakeServerService` | Tests, local development (Sail has no Bedrock server) and a public demo: believable data |
 
-`ServerStatusService` caches the status for `MINECRAFT_STATUS_TTL` seconds (15), so the dashboard can poll it (every 30 s) without hammering the server.
+`ServerStatusService` caches the status for `MINECRAFT_STATUS_TTL` seconds (15), so the pages can poll it without asking the machine every time.
 
 The panel never runs arbitrary shell input: every command is a fixed list of arguments, run without a shell by a queued job, and the only privileged ones (stopping and starting the service) are the two `sudo` allows.
 
@@ -287,7 +286,7 @@ The server and its backups never go inside the app: a deploy must not touch them
 
 ```dotenv
 MINECRAFT_DRIVER=bedrock
-MINECRAFT_HOST=127.0.0.1            # The ping does not leave the machine
+MINECRAFT_HOST=mine.zalospace.com   # Only the address shown to the users of the panel
 MINECRAFT_SERVER_PATH=/home/minecraft/bedrock-server
 MINECRAFT_SERVICE=bedrock           # /etc/systemd/system/bedrock.service
 MINECRAFT_LOG_PATH=/home/minecraft/logs/bedrock.log

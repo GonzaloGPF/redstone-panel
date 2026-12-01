@@ -19,15 +19,14 @@ return [
     | Server
     |--------------------------------------------------------------------------
     |
-    | Where the Bedrock server listens (UDP), and how long to wait for its answer, in seconds.
+    | The address the players connect to, which the panel shows to its users. The status does not come from the
+    | network (the NetherNet transport does not answer the classic ping) but from the service and the log.
     |
     */
 
     'host' => env('MINECRAFT_HOST', '127.0.0.1'),
 
     'port' => (int) env('MINECRAFT_PORT', 19132),
-
-    'timeout' => (float) env('MINECRAFT_TIMEOUT', 1.5),
 
     /*
     |--------------------------------------------------------------------------
@@ -55,6 +54,8 @@ return [
     'server_path' => env('MINECRAFT_SERVER_PATH', '/home/minecraft/bedrock-server'),
 
     'service' => env('MINECRAFT_SERVICE', 'bedrock'),
+
+    'systemctl' => env('MINECRAFT_SYSTEMCTL', '/usr/bin/systemctl'),
 
     /*
     |--------------------------------------------------------------------------

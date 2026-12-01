@@ -15,6 +15,15 @@ type Props = {
 
 const props = defineProps<Props>()
 
+/** The game mode in words, when there is a translation for it */
+function gameMode(mode: string | null): string | null {
+  if (!mode) return null
+
+  const key = `labels.game_modes.${mode.toLowerCase()}`
+
+  return Translator.te(key) ? Translator.t(key) : mode
+}
+
 const state = computed(() => {
   if (!props.server) return 'loading'
 
@@ -31,10 +40,19 @@ const fields = computed(() => {
       value: `${server.players ?? 0} / ${server.maxPlayers ?? 0}`,
     },
     { label: Translator.tl('version'), value: server.version ?? '-' },
-    { label: Translator.tl('latency'), value: `${server.latency ?? '-'} ms` },
+    {
+      label: Translator.tl('started'),
+      value: server.startedAt
+        ? Translator.tl('time_ago', {
+            time: Formatter.date(server.startedAt, true),
+          })
+        : '-',
+    },
     {
       label: Translator.tl('world'),
-      value: [server.world, server.gameMode].filter(Boolean).join(' · '),
+      value: [server.world, gameMode(server.gameMode)]
+        .filter(Boolean)
+        .join(' · '),
     },
   ]
 })

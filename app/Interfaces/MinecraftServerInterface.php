@@ -10,14 +10,13 @@ namespace App\Interfaces;
  * @phpstan-type ServerStatus array{
  *     online: bool,
  *     address: string,
- *     latency: ?int,
  *     motd: ?string,
  *     version: ?string,
- *     protocol: ?int,
  *     players: ?int,
  *     maxPlayers: ?int,
  *     world: ?string,
  *     gameMode: ?string,
+ *     startedAt: ?string,
  *     checkedAt: string,
  * }
  * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
@@ -27,7 +26,7 @@ namespace App\Interfaces;
 interface MinecraftServerInterface
 {
     /**
-     * What the server says about itself right now. A server that does not answer is offline, it never throws.
+     * How the server is right now. A server that cannot be asked is offline: it never throws.
      *
      * @return ServerStatus
      */

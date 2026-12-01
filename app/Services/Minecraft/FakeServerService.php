@@ -28,14 +28,13 @@ class FakeServerService implements MinecraftServerInterface
         return [
             'online' => true,
             'address' => "{$this->host}:{$this->port}",
-            'latency' => random_int(8, 40),
             'motd' => 'RedstonePanel demo',
             'version' => '1.21.120.4',
-            'protocol' => 859,
             'players' => random_int(0, 2),
             'maxPlayers' => 10,
             'world' => 'Bedrock level',
-            'gameMode' => 'Survival',
+            'gameMode' => 'survival',
+            'startedAt' => now()->subHours(3)->toIso8601String(),
             'checkedAt' => now()->toIso8601String(),
         ];
     }

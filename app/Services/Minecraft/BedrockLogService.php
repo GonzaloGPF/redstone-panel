@@ -31,6 +31,11 @@ class BedrockLogService
 
     private const string STARTING = '/Starting Server/i';
 
+    private const string STARTED = '/Server started\./i';
+
+    /** The end of the log is enough to know how the last start went */
+    private const int TAIL_BYTES = 65_536;
+
     /**
      * Reads the new lines of the log, and gives how many were read.
      */
@@ -54,6 +59,39 @@ class BedrockLogService
     }
 
     /**
+     * How the last start of the server went, from the end of the log: when it said it had started (null while it is
+     * starting, or if it never said it) and the version it said.
+     *
+     * @return array{startedAt: ?Carbon, version: ?string}
+     */
+    public function lastStart(): array
+    {
+        $lines = $this->tail();
+        $starting = null;
+
+        foreach ($lines as $index => $line) {
+            if (preg_match(self::STARTING, $line)) {
+                $starting = $index;
+            }
+        }
+
+        $startedAt = null;
+        $version = null;
+
+        foreach (array_slice($lines, $starting ?? 0) as $line) {
+            if (! $version && preg_match(self::VERSION, $line, $matches)) {
+                $version = $matches[1];
+            }
+
+            if (! $startedAt && preg_match(self::STARTED, $line)) {
+                $startedAt = $this->timeOf($line);
+            }
+        }
+
+        return ['startedAt' => $startedAt, 'version' => $version ?? $this->version()];
+    }
+
+    /**
      * The version of the server, with its four parts, as it said the last time it started.
      */
     public function version(): ?string
@@ -61,6 +99,24 @@ class BedrockLogService
         $version = Cache::get(self::VERSION_KEY);
 
         return is_string($version) ? $version : null;
+    }
+
+    /**
+     * The last lines of the log.
+     *
+     * @return list<string>
+     */
+    private function tail(): array
+    {
+        $path = config()->string('minecraft.log_path');
+
+        if (! is_file($path) || ! is_readable($path)) {
+            return [];
+        }
+
+        $offset = max(0, (int) filesize($path) - self::TAIL_BYTES);
+
+        return preg_split('/\r?\n/', (string) file_get_contents($path, offset: $offset)) ?: [];
     }
 
     /**

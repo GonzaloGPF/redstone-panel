@@ -18,15 +18,15 @@ function fakeUpgradeCommands(?string $failing = null): void
     $fail = fn (string $pattern) => $failing === $pattern ? Process::result(errorOutput: 'it failed', exitCode: 1) : null;
 
     Process::fake([
-        "'sudo' '-n' 'systemctl' 'stop'*" => fn () => $fail('stop') ?? Process::result(),
-        "'sudo' '-n' 'systemctl' 'start'*" => fn () => $fail('start') ?? Process::result(),
+        "'sudo' '-n' '/usr/bin/systemctl' 'stop'*" => fn () => $fail('stop') ?? Process::result(),
+        "'sudo' '-n' '/usr/bin/systemctl' 'start'*" => fn () => $fail('start') ?? Process::result(),
         "'unzip' '-tq'*" => fn () => $fail('test') ?? Process::result(),
         "'unzip' '-Z1'*" => fn () => Process::result($failing === 'no server' ? "readme.txt\n" : "bedrock_server\nserver.properties\n"),
         "'unzip' '-q'*" => function (PendingProcess $process) use ($fail) {
             $target = $process->command[4];
             File::ensureDirectoryExists($target);
             File::put("$target/bedrock_server", 'new server');
-            File::put("$target/server.properties", 'level-name=Bedrock level');
+            File::put("$target/server.properties", "# The name of the level\nlevel-name=Bedrock level\ntransport=nethernet\n");
 
             return $fail('unzip') ?? Process::result();
         },
@@ -38,7 +38,7 @@ function fakeUpgradeCommands(?string $failing = null): void
  */
 function expectSystemctl(string $action, int $times): void
 {
-    $matches = fn (PendingProcess $process) => $process->command === ['sudo', '-n', 'systemctl', $action, 'bedrock'];
+    $matches = fn (PendingProcess $process) => $process->command === ['sudo', '-n', '/usr/bin/systemctl', $action, 'bedrock'];
 
     $times ? Process::assertRanTimes($matches, $times) : Process::assertDidntRun($matches);
 }
@@ -49,7 +49,7 @@ beforeEach(function () {
 
     File::ensureDirectoryExists("{$this->server}/worlds/GuadalCraft/db");
     File::put("{$this->server}/bedrock_server", 'old server');
-    File::put("{$this->server}/server.properties", 'level-name=GuadalCraft');
+    File::put("{$this->server}/server.properties", "level-name=GuadalCraft\nmax-players=10\n");
     File::put("{$this->server}/allowlist.json", '[{"name":"Zalo"}]');
     File::put("{$this->server}/worlds/GuadalCraft/level.dat", 'our world');
     File::ensureDirectoryExists("{$this->base}/bedrock-server.bak");
@@ -69,13 +69,13 @@ afterEach(function () {
 
 it('upgrades the server keeping the worlds, the settings and the allowlist, and the previous one as a backup', function () {
     fakeUpgradeCommands();
-    fakeServer(['online' => true, 'version' => '1.26.66']);
+    fakeServer(['online' => true, 'version' => '1.26.66.1', 'startedAt' => now()->addMinute()->toIso8601String()]);
 
     app(BedrockUpgradeService::class)->run($this->upgrade);
 
     expect($this->upgrade->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
         ->and(File::get("{$this->server}/bedrock_server"))->toBe('new server')
-        ->and(File::get("{$this->server}/server.properties"))->toBe('level-name=GuadalCraft')
+        ->and(File::get("{$this->server}/server.properties"))->toBe("# The name of the level\nlevel-name=GuadalCraft\ntransport=nethernet\nmax-players=10\n")
         ->and(File::get("{$this->server}/allowlist.json"))->toBe('[{"name":"Zalo"}]')
         ->and(File::get("{$this->server}/worlds/GuadalCraft/level.dat"))->toBe('our world')
         ->and(File::get("{$this->base}/bedrock-server.bak/bedrock_server"))->toBe('old server')
@@ -90,7 +90,7 @@ it('upgrades the server keeping the worlds, the settings and the allowlist, and 
 
 it('writes every step in the log, and when it started and finished', function () {
     fakeUpgradeCommands();
-    fakeServer(['online' => true, 'version' => '1.26.66']);
+    fakeServer(['online' => true, 'version' => '1.26.66.1', 'startedAt' => now()->addMinute()->toIso8601String()]);
 
     app(BedrockUpgradeService::class)->run($this->upgrade);
 
@@ -102,12 +102,12 @@ it('writes every step in the log, and when it started and finished', function ()
         'Stopping the server',
         'Keeping the current installation in bedrock-server.bak',
         'Unzipping the new version',
-        'Keeping server.properties',
+        'Keeping the settings of server.properties, with the new ones of this version: transport',
         'Keeping allowlist.json',
         'Keeping the worlds',
         'Starting the server',
-        'Waiting for the server to answer',
-        'The server answers, with the version 1.26.66',
+        'Waiting for the server to start',
+        'The server has started, with the version 1.26.66.1',
         'Upgrade finished',
     ])
         ->and($upgrade->started_at)->not->toBeNull()
@@ -163,7 +163,7 @@ it('puts the previous installation back and starts it when the new one does not 
     expect($upgrade->status)->toBe(UpgradeStatuses::FAILED)
         ->and(File::get("{$this->server}/bedrock_server"))->toBe('old server')
         ->and(File::get("{$this->server}/worlds/GuadalCraft/level.dat"))->toBe('our world')
-        ->and(array_column($upgrade->log, 'message'))->toContain('Error: The server did not answer after the upgrade', 'Putting the previous installation back', 'Starting the server again');
+        ->and(array_column($upgrade->log, 'message'))->toContain('Error: The server did not start after the upgrade', 'Putting the previous installation back', 'Starting the server again');
 
     expectSystemctl('start', 2); // The new installation, and the previous one again
 
@@ -181,4 +181,14 @@ it('puts the previous installation back when the new one cannot be unzipped', fu
         ->and(File::get("{$this->server}/allowlist.json"))->toBe('[{"name":"Zalo"}]');
 
     expectSystemctl('start', 1);
+});
+
+it('does not take a start of before the upgrade for the new one', function () {
+    fakeUpgradeCommands();
+    fakeServer(['online' => true, 'startedAt' => now()->subHour()->toIso8601String()]);
+
+    app(BedrockUpgradeService::class)->run($this->upgrade);
+
+    expect($this->upgrade->fresh()->status)->toBe(UpgradeStatuses::FAILED)
+        ->and(File::get("{$this->server}/bedrock_server"))->toBe('old server');
 });

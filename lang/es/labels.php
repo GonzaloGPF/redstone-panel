@@ -56,7 +56,6 @@ return [
     'offline' => 'Apagado',
     'players' => 'Jugadores',
     'version' => 'Versión',
-    'latency' => 'Latencia',
     'world' => 'Mundo',
     'server_unreachable' => 'El servidor no responde. Puede estar parado, reiniciándose o actualizándose.',
     'checked_at' => 'Comprobado a las :time',
@@ -110,4 +109,5 @@ return [
     'backups' => 'Copias de seguridad',
     'no_backups' => 'No se han encontrado copias',
     'latest_backup' => 'La última, hace :time',
+    'started' => 'Encendido',
 ];

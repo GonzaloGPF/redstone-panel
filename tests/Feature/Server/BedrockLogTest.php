@@ -141,3 +141,29 @@ it('is read every minute, only for the real server', function () {
 
     expect($event?->expression)->toBe('* * * * *');
 });
+
+it('reads the start of the real server', function () {
+    writeLog($this->path,
+        'NO LOG FILE! - setting up server logging...',
+        '[2026-12-01 14:47:12:694 INFO] Starting Server',
+        '[2026-12-01 14:47:12:694 INFO] Version: 1.26.52.3',
+        '[2026-12-01 14:47:12:694 INFO] Session ID: bfa164cc-cbc7-41a6-bb4a-f26023b2034b',
+        '[2026-12-01 14:47:12:694 INFO] Build ID: 51798919',
+        '[2026-12-01 14:47:12:705 INFO] Level Name: GuadalCraft',
+        '[2026-12-01 14:47:12:719 INFO] Game mode: 0 Survival',
+        '[2026-12-01 14:47:12:843 INFO]',
+        '',
+        '#####################################################',
+        '#               LOADING VANILLA WORLD               #',
+        '#####################################################',
+        "[2026-12-01 14:47:17:008 INFO] Opening level 'worlds/GuadalCraft/db'",
+        '[2026-12-01 14:47:24:983 INFO] IPv4 supported, port: 19132: Used for gameplay and LAN discovery',
+        '[2026-12-01 14:47:25:341 INFO] Server started.',
+        '[2026-12-01 14:47:25:341 ERROR] Players will not be able to connect to your game without NetherNet.',
+    );
+
+    $this->log->read();
+
+    expect($this->log->version())->toBe('1.26.52.3')
+        ->and(Player::query()->count())->toBe(0);
+});

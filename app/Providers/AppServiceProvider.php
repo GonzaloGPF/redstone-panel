@@ -24,9 +24,10 @@ class AppServiceProvider extends ServiceProvider
             'bedrock' => new BedrockServerService(
                 config()->string('minecraft.host'),
                 config()->integer('minecraft.port'),
-                config()->float('minecraft.timeout'),
                 config()->string('minecraft.server_path'),
                 config()->string('minecraft.backups_path'),
+                config()->string('minecraft.service'),
+                config()->string('minecraft.systemctl'),
             ),
             default => new FakeServerService(config()->string('minecraft.host'), config()->integer('minecraft.port')),
         });

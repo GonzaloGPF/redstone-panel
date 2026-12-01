@@ -86,6 +86,7 @@ it('takes the version of the last upgrade when the server does not answer', func
 });
 
 it('tells anybody how many have played and are playing, and only the users who they are', function (bool $logged) {
+    $this->freezeTime(); // The open session lasts until now
     $steve = Player::factory()->create(['name' => 'Steve42', 'last_seen_at' => now()]);
     PlayerSession::factory()->for($steve)->open()->create(['connected_at' => now()->subHour()]);
     PlayerSession::factory()->for($steve)->create(['connected_at' => now()->subDays(2), 'disconnected_at' => now()->subDays(2)->addMinutes(30)]);

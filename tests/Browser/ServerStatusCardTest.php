@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
 });
 
-test('everybody sees the status of the server, with its players, version, latency and world', function () {
+test('everybody sees the status of the server, with its players, version, start and world', function () {
     $page = visit(route('dashboard.show', absolute: false));
 
     expect(serverCardState($page))->toBe('online')
@@ -41,6 +41,7 @@ test('everybody sees the status of the server, with its players, version, latenc
         ->assertSee('/ 10')
         ->assertSee('1.21.120.4')
         ->assertSee('Bedrock level · Survival')
+        ->assertSee('3 hours ago')
         ->assertNoJavaScriptErrors();
 });
 

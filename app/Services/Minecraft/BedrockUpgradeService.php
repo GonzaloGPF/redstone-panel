@@ -7,6 +7,7 @@ use App\Interfaces\MinecraftServerInterface;
 use App\Models\ServerUpgrade;
 use App\Services\ServerOverviewService;
 use App\Services\ServerStatusService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -18,7 +19,7 @@ use Throwable;
 /**
  * Upgrades the Bedrock server to a release of minecraft.net, as the manual script of the VPS did, with a few more
  * guards: the download is checked before the server is stopped, the files of the players (settings, allowlist,
- * permissions and worlds) are carried to the new installation, and the server has to answer again afterwards.
+ * permissions and worlds) are carried to the new installation, and the server has to start again afterwards.
  * When something goes wrong once the installations are swapped, the previous one is put back and started.
  *
  * Every step is written in the log of the upgrade. The commands are run without a shell, and the only privileged
@@ -29,8 +30,8 @@ class BedrockUpgradeService
     /** minecraft.net refuses the downloads of clients that do not look like a browser */
     private const string USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 
-    /** The files of the installation that are not the server itself: they are carried to the new one */
-    private const array KEPT_FILES = ['server.properties', 'allowlist.json', 'permissions.json'];
+    /** The files of the players in the installation: they are carried to the new one as they are */
+    private const array KEPT_FILES = ['allowlist.json', 'permissions.json'];
 
     private const int WAIT_STEP_SECONDS = 3;
 
@@ -65,9 +66,10 @@ class BedrockUpgradeService
             $this->keepPlayerFiles($upgrade, $backupPath, $serverPath);
 
             $upgrade->addLog('Starting the server');
+            $startedFrom = now()->startOfSecond();
             $this->systemctl('start');
 
-            $this->waitUntilOnline($upgrade);
+            $this->waitUntilOnline($upgrade, $startedFrom);
 
             $upgrade->addLog('Upgrade finished');
             $upgrade->update(['status' => UpgradeStatuses::SUCCEEDED, 'finished_at' => now()]);
@@ -112,6 +114,8 @@ class BedrockUpgradeService
 
     private function keepPlayerFiles(ServerUpgrade $upgrade, string $from, string $to): void
     {
+        $this->keepSettings($upgrade, "$from/server.properties", "$to/server.properties");
+
         foreach (self::KEPT_FILES as $file) {
             if (File::exists("$from/$file")) {
                 $upgrade->addLog("Keeping $file");
@@ -129,18 +133,78 @@ class BedrockUpgradeService
     }
 
     /**
-     * Asks the server until it answers, with the new version, or the time runs out.
+     * Carries the settings to the server.properties of the new version, instead of replacing it: a version can bring
+     * new settings (as transport=nethernet), which have to arrive with their default value. The lines of the new
+     * file keep their place and comments, with the values of the previous one, and the settings the new file does
+     * not have are added at the end.
      */
-    private function waitUntilOnline(ServerUpgrade $upgrade): void
+    private function keepSettings(ServerUpgrade $upgrade, string $previous, string $new): void
     {
-        $upgrade->addLog('Waiting for the server to answer');
+        if (! File::exists($previous)) {
+            return;
+        }
+
+        if (! File::exists($new)) {
+            $upgrade->addLog('Keeping server.properties');
+            File::copy($previous, $new);
+
+            return;
+        }
+
+        $values = $this->settingsOf(File::get($previous));
+        $lines = preg_split('/\R/', rtrim(File::get($new))) ?: [];
+        $added = [];
+
+        foreach ($lines as $index => $line) {
+            if (! preg_match('/^\s*([^#=\s][^=]*?)\s*=/', $line, $matches)) {
+                continue;
+            }
+
+            if (array_key_exists($matches[1], $values)) {
+                $lines[$index] = "{$matches[1]}={$values[$matches[1]]}";
+                unset($values[$matches[1]]);
+            } else {
+                $added[] = $matches[1];
+            }
+        }
+
+        foreach ($values as $key => $value) {
+            $lines[] = "$key=$value";
+        }
+
+        File::put($new, implode("\n", $lines)."\n");
+
+        $upgrade->addLog($added
+            ? 'Keeping the settings of server.properties, with the new ones of this version: '.implode(', ', $added)
+            : 'Keeping the settings of server.properties');
+    }
+
+    /**
+     * The key=value lines of a server.properties, without the comments.
+     *
+     * @return array<string, string>
+     */
+    private function settingsOf(string $content): array
+    {
+        preg_match_all('/^\s*([^#=\s][^=]*?)\s*=(.*)$/m', $content, $matches, PREG_SET_ORDER);
+
+        return collect($matches)->mapWithKeys(fn (array $match) => [$match[1] => trim($match[2])])->all();
+    }
+
+    /**
+     * Asks the server until it says it has started after the given moment (not a start of before the upgrade, which
+     * the log still has), or the time runs out.
+     */
+    private function waitUntilOnline(ServerUpgrade $upgrade, Carbon $since): void
+    {
+        $upgrade->addLog('Waiting for the server to start');
         $attempts = (int) ceil(config()->integer('minecraft.upgrade_wait') / self::WAIT_STEP_SECONDS);
 
         for ($attempt = 0; $attempt < $attempts; $attempt++) {
             $status = $this->server->status();
 
-            if ($status['online']) {
-                $upgrade->addLog("The server answers, with the version {$status['version']}");
+            if ($status['online'] && $status['startedAt'] && Carbon::parse($status['startedAt'])->gte($since)) {
+                $upgrade->addLog("The server has started, with the version {$status['version']}");
 
                 return;
             }
@@ -148,7 +212,7 @@ class BedrockUpgradeService
             Sleep::for(self::WAIT_STEP_SECONDS)->seconds();
         }
 
-        throw new RuntimeException('The server did not answer after the upgrade');
+        throw new RuntimeException('The server did not start after the upgrade');
     }
 
     /**
@@ -175,7 +239,7 @@ class BedrockUpgradeService
 
     private function systemctl(string $action): void
     {
-        $this->command(['sudo', '-n', 'systemctl', $action, config()->string('minecraft.service')]);
+        $this->command(['sudo', '-n', config()->string('minecraft.systemctl'), $action, config()->string('minecraft.service')]);
     }
 
     private function move(string $from, string $to): void
