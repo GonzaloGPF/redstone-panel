@@ -27,3 +27,6 @@ yarn-error.log
 CLAUDE.md
 AGENTS.md
 .junie/mcp/mcp.json
+
+# Worktrees of Claude Code sessions
+/.claude/worktrees/
