@@ -110,4 +110,6 @@ return [
     'no_backups' => 'No backups found',
     'latest_backup' => 'Latest :time ago',
     'started' => 'Started',
+    'hours_played' => 'Hours played',
+    'hours_played_per_month' => 'Hours played per month',
 ];

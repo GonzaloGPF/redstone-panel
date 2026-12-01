@@ -110,4 +110,6 @@ return [
     'no_backups' => 'No se han encontrado copias',
     'latest_backup' => 'La última, hace :time',
     'started' => 'Encendido',
+    'hours_played' => 'Horas jugadas',
+    'hours_played_per_month' => 'Horas jugadas por mes',
 ];

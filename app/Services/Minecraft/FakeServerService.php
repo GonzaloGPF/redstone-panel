@@ -3,6 +3,7 @@
 namespace App\Services\Minecraft;
 
 use App\Interfaces\MinecraftServerInterface;
+use App\Models\PlayerSession;
 
 /**
  * A server that is always online, with a believable status, and that touches nothing: for the tests, the local
@@ -30,7 +31,7 @@ class FakeServerService implements MinecraftServerInterface
             'address' => "{$this->host}:{$this->port}",
             'motd' => 'RedstonePanel demo',
             'version' => '1.21.120.4',
-            'players' => random_int(0, 2),
+            'players' => PlayerSession::query()->open()->distinct()->count('player_id'), // As the real one, from the sessions
             'maxPlayers' => 10,
             'world' => 'Bedrock level',
             'gameMode' => 'survival',

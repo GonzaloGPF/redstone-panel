@@ -11,13 +11,13 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 **The server**
 
 - **Public home page**: anybody sees what is not sensitive: whether the server is up, how many have played and are playing, the version and the latest one, the settings of the game, the worlds (the current one marked) and the backups. The users of the panel also see who the players are and how long they have played. Everything is deferred and polled.
+- **Activity chart**: the hours played in each of the last 12 months, by player for the users of the panel and all together for everybody else.
 - **Players**: the log of the server is read every minute (only the new lines, surviving rotations) and every connection becomes a session: who has played, who is online and for how long. Players are known by their xuid, so a new gamertag is the same player. The log also gives the full version of the server (the ping only tells three parts).
 - **Live status**: online / offline, since when, version, players connected and the name of the server. Bedrock's NetherNet transport no longer answers the classic RakNet ping, so the status comes from the machine itself: the systemd service has to be active and the log has to say the server started. Cached for a few seconds.
 - **One-click upgrades** (admins only): the latest release comes from the same endpoint the download page of minecraft.net uses, so nobody copies links by hand. A queued job downloads and checks it, stops the server, keeps the current installation as a backup, unzips the new one, carries the settings, allowlist, permissions and worlds over, starts it and waits for it to answer. If anything fails after the swap, the previous installation is put back. Every step is logged and shown on the page while it runs.
 
 **Planned**
 
-- **Activity chart**: players online over time, sampled by the scheduler.
 - **Worlds**: back up, restore and switch the active world.
 - **Messages**: `say` / `tellraw` to the players through the server console.
 - **Audit log**: who did what, and when.
@@ -264,7 +264,7 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [x] Public home page: status, versions, game settings and worlds
 - [x] Latest version check and upgrade job with live log
 - [x] Players who have played, from the log of the server, and the backups
-- [ ] Players-online sampling and activity chart
+- [x] Activity chart: hours played per month, by player
 - [ ] World backups, restore and switch
 - [ ] In-game messages
 - [ ] Audit log

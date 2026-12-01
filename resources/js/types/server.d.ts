@@ -82,3 +82,9 @@ export type ServerOverview = {
   players: Players
   lastUpgrade: UpgradeSummary | null
 }
+
+/** The hours played in each of the last months (Y-m), by player, or all together without names (name null) */
+export type PlayerActivity = {
+  months: string[]
+  players: { name: string | null; hours: number[] }[]
+}

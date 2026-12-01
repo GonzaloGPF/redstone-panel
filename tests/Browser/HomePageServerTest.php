@@ -177,3 +177,62 @@ test('the backups are listed, the newest first, with their size', function () {
 
     expect(texts($page, '[data-backup]'))->toHaveCount(3);
 });
+
+/**
+ * What the activity chart tells a screen reader: its title and, for each series, its values.
+ */
+function activityDescription($page): string
+{
+    for ($attempt = 0; $attempt < 50; $attempt++) {
+        $description = (string) $page->script("document.querySelector('[data-activity-chart] canvas')?.getAttribute('aria-label') ?? ''");
+
+        if ($description !== '') {
+            return $description;
+        }
+
+        usleep(100_000);
+    }
+
+    return '';
+}
+
+test('the activity is the hours played per month, by player for a user and all together for a guest', function () {
+    PlayerSession::factory()->for(Player::factory()->create(['name' => 'Steve42']))->create([
+        'connected_at' => now()->subMonth()->startOfMonth()->addDays(3)->setTime(20, 0),
+        'disconnected_at' => now()->subMonth()->startOfMonth()->addDays(3)->setTime(22, 0),
+    ]);
+    PlayerSession::factory()->for(Player::factory()->create(['name' => 'Alex_Rose']))->create([
+        'connected_at' => now()->subMonth()->startOfMonth()->addDays(4)->setTime(20, 0),
+        'disconnected_at' => now()->subMonth()->startOfMonth()->addDays(4)->setTime(20, 30),
+    ]);
+    $month = now()->subMonth()->locale('en')->isoFormat('MMM YY');
+
+    $guest = visit('/');
+
+    expect(activityDescription($guest))->toStartWith('Hours played per month')
+        ->toContain('Hours played - ')
+        ->toContain("$month: 2.5")
+        ->not->toContain('Steve42');
+
+    $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
+    $page = visit('/');
+
+    expect(activityDescription($page))->toContain('Steve42 - ')
+        ->toContain("$month: 2")
+        ->toContain('Alex_Rose - ')
+        ->toContain("$month: 0.5");
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the activity says there is no data when nobody has played in the last year', function () {
+    $page = visit('/');
+    waitForOverview($page);
+
+    for ($attempt = 0; $attempt < 30 && ! $page->script("document.querySelector('[data-activity-chart] .p-skeleton') === null"); $attempt++) {
+        usleep(100_000);
+    }
+
+    $page->assertNotPresent('[data-activity-chart] canvas')
+        ->assertSeeIn('[data-activity-chart]', 'Without data');
+});

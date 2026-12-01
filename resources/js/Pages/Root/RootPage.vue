@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, usePage, usePoll } from '@inertiajs/vue3'
 import { computed } from 'vue'
+import AppChart from '@/Components/Core/AppChart.vue'
 import AppLogoMark from '@/Components/Core/AppLogoMark.vue'
 import ServerBackupsCard from '@/Components/Server/ServerBackupsCard.vue'
 import ServerGameCard from '@/Components/Server/ServerGameCard.vue'
@@ -8,13 +9,21 @@ import ServerPlayersCard from '@/Components/Server/ServerPlayersCard.vue'
 import ServerStatusCard from '@/Components/Server/ServerStatusCard.vue'
 import ServerVersionCard from '@/Components/Server/ServerVersionCard.vue'
 import ServerWorldsCard from '@/Components/Server/ServerWorldsCard.vue'
+import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
-import type { ServerOverview, ServerStatus } from '@/types/server'
+import type { ChartSeries } from '@/types/chart'
+import type {
+  PlayerActivity,
+  ServerOverview,
+  ServerStatus,
+} from '@/types/server'
 
 /** The server and its overview are deferred: undefined until the backend gives them, and then polled */
 type Props = {
   server?: ServerStatus
   overview?: ServerOverview
+  /** Deferred too, but not polled: it changes slowly */
+  activity?: PlayerActivity
   canUpgrade: boolean
 }
 
@@ -25,6 +34,17 @@ const props = defineProps<Props>()
 const page = usePage()
 
 usePoll(POLL_INTERVAL, { only: ['server', 'overview'] })
+
+const activityMonths = computed(() =>
+  props.activity?.months.map((month) => Formatter.month(month))
+)
+// Nobody played in those months: no series, so the chart says there is no data
+const activitySeries = computed<ChartSeries[] | undefined>(() =>
+  props.activity?.players.map(({ name, hours }) => ({
+    label: name ?? Translator.tl('hours_played'),
+    data: hours,
+  }))
+)
 
 const state = computed(() => {
   if (!props.server) return 'loading'
@@ -61,6 +81,15 @@ const state = computed(() => {
       <ServerGameCard :settings="overview?.settings" />
     </div>
     <ServerPlayersCard :players="overview?.players" />
+    <AppChart
+      type="bar"
+      :title="Translator.tl('hours_played_per_month')"
+      :description="Translator.tl('last_12_months')"
+      :labels="activityMonths"
+      :series="activitySeries"
+      icon="bar_chart"
+      data-activity-chart
+    />
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <ServerWorldsCard :worlds="overview?.worlds" />
       <ServerBackupsCard :backups="overview?.backups" />
