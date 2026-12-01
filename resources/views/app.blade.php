@@ -28,8 +28,9 @@
 
         <title inertia>{{ config('app.name', 'RedstonePanel') }}</title>
 
-        <!-- Fonts: served from public/fonts (see resources/css/fonts.css). The icons are preloaded, as every page uses them -->
+        <!-- Fonts: served from public/fonts (see resources/css/fonts.css). The ones the first paint needs are preloaded -->
         <link rel="preload" href="{{ asset('fonts/material-symbols-outlined.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="{{ asset('fonts/figtree-latin-400.woff2') }}" as="font" type="font/woff2" crossorigin>
 
         <!-- The theme (the one the user chose, or the one of the system), before anything is painted: see the theme store -->
         <script>

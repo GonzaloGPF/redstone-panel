@@ -60,10 +60,8 @@ The panel never runs arbitrary shell input: every action on the server maps to a
 Docker is the only requirement.
 
 ```bash
-# 1. Environment. .env.example defaults to SQLite: with Sail, use the MySQL service
+# 1. Environment: .env.example uses the MySQL service of Sail
 cp .env.example .env
-#    DB_CONNECTION=mysql  DB_HOST=mysql  DB_PORT=3306
-#    DB_DATABASE=...  DB_USERNAME=...  DB_PASSWORD=...
 
 # 2. PHP dependencies, without PHP installed on your machine
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html \
@@ -72,9 +70,8 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/htm
 # 3. Services (app, MySQL, Redis, Mailpit and Meilisearch, which the app doesn't use yet)
 vendor/bin/sail up -d
 
-# 4. Application key, database and demo data
-vendor/bin/sail artisan key:generate
-vendor/bin/sail artisan migrate --seed
+# 4. Application key, link to the files disk (the avatars are served from it), database and demo data
+vendor/bin/sail composer setup
 
 # 5. Frontend dependencies and dev server
 vendor/bin/sail yarn install
@@ -83,7 +80,7 @@ vendor/bin/sail yarn dev
 
 Every command runs through Sail, as the app lives in the containers. The seeders create an admin (`admin@mail.com`), a regular user (`test@mail.com`) and 30 random ones, all with the password `Secret123**`. Most of them get an avatar, picked from the 10 images of `public/images/avatar`; the regular user and about a quarter of the random ones have none, to see how that looks.
 
-> `migrate --seed` truncates every table before seeding, and deletes the avatars of the previous seed from the files disk. Don't run it against data you want to keep.
+> `composer setup` runs `key:generate`, `storage:link` and `migrate --seed`, so run it once: it replaces the application key and `migrate --seed` truncates every table before seeding, and deletes the avatars of the previous seed from the files disk. Don't run it against data you want to keep.
 
 ### Dev server or build?
 
@@ -154,6 +151,8 @@ How a listing is built:
        public function verified($value): Builder { /* ... */ }
    }
    ```
+
+   A filter can also declare `protected array $privateColumns` (as `UserFilter` does with the email, phone, role...): the personal or secret columns that only the admins can filter or sort by. For everyone else the filters of those columns are ignored, however they come (a method named after the column, a range, an exclusion, an enum column, `sort`...), and the global search does not look into them.
 
 3. **Controller.** `index` returns `$this->renderCollection('Users/UserIndex', User::class)`. The filtered and paginated `data` prop is only resolved when the table asks for it with a partial reload.
 4. **Page.** Render an `AppDataTable` with its columns and filters:
