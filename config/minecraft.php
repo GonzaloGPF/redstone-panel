@@ -58,6 +58,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Log and backups
+    |--------------------------------------------------------------------------
+    |
+    | The service writes the output of the server to log_path (StandardOutput=append:...): the panel reads it every
+    | minute for the players and the version. Its lines have the time of the machine, in log_timezone.
+    | The backups are the files of backups_path.
+    |
+    */
+
+    'log_path' => env('MINECRAFT_LOG_PATH', '/home/minecraft/logs/bedrock.log'),
+
+    'log_timezone' => env('MINECRAFT_LOG_TIMEZONE', 'Europe/Madrid'),
+
+    'backups_path' => env('MINECRAFT_BACKUPS_PATH', '/home/minecraft/backups'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Releases
     |--------------------------------------------------------------------------
     |

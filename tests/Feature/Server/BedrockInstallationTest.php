@@ -57,3 +57,18 @@ it('has no worlds nor settings when the server is not installed there', function
     expect($missing->worlds())->toBe([])
         ->and($missing->settings())->each->toBeNull();
 });
+
+it('lists the backups, the newest first', function () {
+    $backups = "{$this->path}/backups";
+    File::ensureDirectoryExists($backups);
+    File::put("$backups/guadalcraft-backup-Nov-29-26.tar.gz", str_repeat('x', 300));
+    File::put("$backups/guadalcraft-backup-Nov-30-26.tar.gz", str_repeat('x', 400));
+    File::put("$backups/minecraft_backup.sh", '#!/bin/bash');
+    touch("$backups/guadalcraft-backup-Nov-29-26.tar.gz", strtotime('2026-11-29 04:00:00'));
+    touch("$backups/guadalcraft-backup-Nov-30-26.tar.gz", strtotime('2026-11-30 04:00:00'));
+
+    $listed = (new BedrockServerService('127.0.0.1', serverPath: $this->path, backupsPath: $backups))->backups();
+
+    expect(array_column($listed, 'name'))->toBe(['guadalcraft-backup-Nov-30-26.tar.gz', 'guadalcraft-backup-Nov-29-26.tar.gz'])
+        ->and(array_column($listed, 'size'))->toBe([400, 300]);
+});

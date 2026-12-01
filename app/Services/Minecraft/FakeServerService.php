@@ -11,6 +11,7 @@ use App\Interfaces\MinecraftServerInterface;
  * @phpstan-import-type ServerStatus from MinecraftServerInterface
  * @phpstan-import-type World from MinecraftServerInterface
  * @phpstan-import-type GameSettings from MinecraftServerInterface
+ * @phpstan-import-type Backup from MinecraftServerInterface
  */
 class FakeServerService implements MinecraftServerInterface
 {
@@ -63,5 +64,17 @@ class FakeServerService implements MinecraftServerInterface
             'allowCheats' => false,
             'viewDistance' => 32,
         ];
+    }
+
+    /**
+     * @return list<Backup>
+     */
+    public function backups(): array
+    {
+        return array_map(fn (int $days) => [
+            'name' => 'guadalcraft-backup-'.now()->subDays($days)->format('M-d-y').'.tar.gz',
+            'size' => 45_000_000 - $days * 150_000,
+            'createdAt' => now()->subDays($days)->setTime(4, 0)->toIso8601String(),
+        ], [0, 1, 2]);
     }
 }

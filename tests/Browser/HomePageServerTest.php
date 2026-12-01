@@ -3,6 +3,8 @@
 use App\Enums\Languages;
 use App\Enums\Roles;
 use App\Jobs\UpgradeServer;
+use App\Models\Player;
+use App\Models\PlayerSession;
 use App\Models\ServerUpgrade;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
@@ -140,4 +142,38 @@ test('the overview of the server is translated', function () {
         ->assertSee('Mundos')
         ->assertSee('Actual')
         ->assertSee('Fallida');
+});
+
+test('a guest sees how many have played and are playing, and a user who they are', function () {
+    $steve = Player::factory()->create(['name' => 'Steve42', 'last_seen_at' => now()]);
+    PlayerSession::factory()->for($steve)->open()->create(['connected_at' => now()->subMinutes(75)]);
+    Player::factory()->create(['name' => 'Alex_Rose', 'last_seen_at' => now()->subWeek()]);
+
+    $guest = visit('/');
+    waitForOverview($guest);
+
+    expect(texts($guest, '[data-players-total]'))->toBe(['2'])
+        ->and(texts($guest, '[data-players-online]'))->toBe(['1'])
+        ->and(texts($guest, '[data-player]'))->toBe([]);
+
+    $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
+    $page = visit('/');
+    waitForOverview($page);
+
+    $page->assertSee('Playing')
+        ->assertSee('Last seen 7 days ago')
+        ->assertNoJavaScriptErrors();
+
+    expect(texts($page, '[data-player] .font-semibold'))->toBe(['Steve42', 'Alex_Rose'])
+        ->and(texts($page, '[data-player] [data-playtime]')[0])->toBe('1 h 15 min');
+});
+
+test('the backups are listed, the newest first, with their size', function () {
+    $page = visit('/');
+    waitForOverview($page);
+
+    $page->assertSee('Backups')
+        ->assertSee('Latest');
+
+    expect(texts($page, '[data-backup]'))->toHaveCount(3);
 });

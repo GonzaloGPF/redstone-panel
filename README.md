@@ -10,13 +10,13 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 
 **The server**
 
-- **Public home page**: anybody sees what is not sensitive: whether the server is up, the players connected, the version and the latest one, the settings of the game and the worlds, the current one marked. Everything is deferred and polled.
+- **Public home page**: anybody sees what is not sensitive: whether the server is up, how many have played and are playing, the version and the latest one, the settings of the game, the worlds (the current one marked) and the backups. The users of the panel also see who the players are and how long they have played. Everything is deferred and polled.
+- **Players**: the log of the server is read every minute (only the new lines, surviving rotations) and every connection becomes a session: who has played, who is online and for how long. Players are known by their xuid, so a new gamertag is the same player. The log also gives the full version of the server (the ping only tells three parts).
 - **Live status**: online / offline, version, MOTD, players connected and latency, read with the Bedrock *Unconnected Ping* (RakNet over UDP), cached for a few seconds.
 - **One-click upgrades** (admins only): the latest release comes from the same endpoint the download page of minecraft.net uses, so nobody copies links by hand. A queued job downloads and checks it, stops the server, keeps the current installation as a backup, unzips the new one, carries the settings, allowlist, permissions and worlds over, starts it and waits for it to answer. If anything fails after the swap, the previous installation is put back. Every step is logged and shown on the page while it runs.
 
 **Planned**
 
-- **Players**: the ones who have played, who is online and for how long, from the log of the server.
 - **Activity chart**: players online over time, sampled by the scheduler.
 - **Worlds**: back up, restore and switch the active world.
 - **Messages**: `say` / `tellraw` to the players through the server console.
@@ -264,7 +264,7 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [x] Server status widget (Bedrock ping) and polling
 - [x] Public home page: status, versions, game settings and worlds
 - [x] Latest version check and upgrade job with live log
-- [ ] Players who have played, from the log of the server
+- [x] Players who have played, from the log of the server, and the backups
 - [ ] Players-online sampling and activity chart
 - [ ] World backups, restore and switch
 - [ ] In-game messages
@@ -290,15 +290,29 @@ MINECRAFT_DRIVER=bedrock
 MINECRAFT_HOST=127.0.0.1            # The ping does not leave the machine
 MINECRAFT_SERVER_PATH=/home/minecraft/bedrock-server
 MINECRAFT_SERVICE=bedrock           # /etc/systemd/system/bedrock.service
+MINECRAFT_LOG_PATH=/home/minecraft/logs/bedrock.log
+MINECRAFT_LOG_TIMEZONE=Europe/Madrid   # The time of the lines of the log
+MINECRAFT_BACKUPS_PATH=/home/minecraft/backups
 ```
 
-The upgrade replaces the old `minecraft-upgrade.sh`, so no script is carried into the app: its steps are `BedrockUpgradeService`, tested. The only privileged commands are stopping and starting the service, which the user of the panel runs with `sudo` and no password. Allow just those two (`sudo visudo -f /etc/sudoers.d/redstone-panel`, and check the path with `which systemctl`):
+The upgrade replaces the old `minecraft-upgrade.sh`, so no script is carried into the app: its steps are `BedrockUpgradeService`, tested. The only privileged commands are stopping and starting the service, which the user of the panel runs with `sudo` and no password (`sudo -l -U minecraft` has to list them):
 
 ```
-minecraft ALL=(root) NOPASSWD: /usr/bin/systemctl stop bedrock, /usr/bin/systemctl start bedrock
+minecraft ALL=(root) NOPASSWD: /usr/bin/systemctl start bedrock, /usr/bin/systemctl stop bedrock
 ```
 
-Upgrades run in the queue, so a worker has to be running as `minecraft` (a systemd service, for example) with `php artisan queue:work --timeout=900`. `unzip` has to be installed.
+The players and the full version come from the output of the server, which the service appends to a file of the user (the journal is not readable by `minecraft`, and it keeps a few days only). In `/etc/systemd/system/bedrock.service`:
+
+```ini
+[Service]
+Type=simple
+StandardOutput=append:/home/minecraft/logs/bedrock.log
+StandardError=inherit
+```
+
+Then `systemctl daemon-reload` and `systemctl restart bedrock`. The panel takes the rotations of the file (`logrotate` with `copytruncate`, for example) into account.
+
+Upgrades run in the queue and the log is read by the scheduler, so the VPS needs, as `minecraft`, a queue worker (a systemd service, for example) running `php artisan queue:work --timeout=900`, and the cron of the scheduler: `* * * * * cd /home/minecraft/htdocs/<domain> && php artisan schedule:run >> /dev/null 2>&1`. `unzip` has to be installed.
 
 ## Disclaimer
 

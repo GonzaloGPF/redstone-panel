@@ -26,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
                 config()->integer('minecraft.port'),
                 config()->float('minecraft.timeout'),
                 config()->string('minecraft.server_path'),
+                config()->string('minecraft.backups_path'),
             ),
             default => new FakeServerService(config()->string('minecraft.host'), config()->integer('minecraft.port')),
         });

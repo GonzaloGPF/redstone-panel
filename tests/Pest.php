@@ -220,6 +220,11 @@ function fakeServer(array $status = []): MinecraftServerInterface
         {
             return app(FakeServerService::class)->settings();
         }
+
+        public function backups(): array
+        {
+            return app(FakeServerService::class)->backups();
+        }
     };
 
     app()->instance(MinecraftServerInterface::class, $server);

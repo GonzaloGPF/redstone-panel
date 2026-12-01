@@ -4,18 +4,25 @@ namespace App\Services;
 
 use App\Enums\UpgradeStatuses;
 use App\Interfaces\MinecraftServerInterface;
+use App\Models\Player;
+use App\Models\PlayerSession;
 use App\Models\ServerUpgrade;
+use App\Services\Minecraft\BedrockLogService;
 use App\Services\Minecraft\BedrockReleaseService;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * What the home page tells about the server, besides its status: its version and the latest one, its worlds,
- * the settings of the game and the last upgrade. None of it is sensitive.
+ * What the home page tells about the server, besides its status: its version and the latest one, its worlds, the
+ * settings of the game, its backups, its players and the last upgrade. None of it is sensitive, and what is
+ * personal (the names of the players, the log of the upgrades) is only given when asked for.
  *
  * @phpstan-import-type World from MinecraftServerInterface
  * @phpstan-import-type GameSettings from MinecraftServerInterface
+ * @phpstan-import-type Backup from MinecraftServerInterface
  *
  * @phpstan-type Versions array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool}
+ * @phpstan-type PlayerSummary array{name: string, online: bool, playtime: int, lastSeenAt: ?string}
+ * @phpstan-type Players array{total: int, online: int, list?: list<PlayerSummary>}
  * @phpstan-type UpgradeSummary array{id: string, fromVersion: ?string, toVersion: string, status: string, startedAt: ?string, finishedAt: ?string, log?: list<array{at: string, message: string}>}
  */
 class ServerOverviewService
@@ -29,17 +36,19 @@ class ServerOverviewService
         private readonly MinecraftServerInterface $server,
         private readonly ServerStatusService $status,
         private readonly BedrockReleaseService $releases,
+        private readonly BedrockLogService $log,
     ) {}
 
     /**
-     * @return array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool, upgradable: bool, worlds: list<World>, settings: GameSettings, lastUpgrade: ?UpgradeSummary}
+     * @return array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool, upgradable: bool, worlds: list<World>, settings: GameSettings, backups: list<Backup>, players: Players, lastUpgrade: ?UpgradeSummary}
      */
-    public function overview(bool $withLog = false): array
+    public function overview(bool $withLog = false, bool $withPlayerNames = false): array
     {
-        /** @var array{worlds: list<World>, settings: GameSettings} $installation */
+        /** @var array{worlds: list<World>, settings: GameSettings, backups: list<Backup>} $installation */
         $installation = Cache::remember(self::INSTALLATION_CACHE_KEY, self::INSTALLATION_TTL, fn () => [
             'worlds' => $this->server->worlds(),
             'settings' => $this->server->settings(),
+            'backups' => $this->server->backups(),
         ]);
 
         return [
@@ -47,13 +56,15 @@ class ServerOverviewService
             'upgradable' => config('minecraft.driver') === 'bedrock',
             'worlds' => $installation['worlds'],
             'settings' => $installation['settings'],
+            'backups' => $installation['backups'],
+            'players' => $this->players($withPlayerNames),
             'lastUpgrade' => $this->lastUpgrade($withLog),
         ];
     }
 
     /**
-     * The installed version and the latest one. The server tells three parts of its version: when the last upgrade
-     * installed that same version, its four parts are known.
+     * The installed version and the latest one. The ping tells three parts of the version: its four parts come
+     * from the log of the server (it says it when it starts) or the last upgrade, when they are that same version.
      *
      * @return Versions
      */
@@ -64,12 +75,11 @@ class ServerOverviewService
             ->where('status', UpgradeStatuses::SUCCEEDED)
             ->latest('finished_at')
             ->value('to_version');
+        $known = array_values(array_filter([$this->log->version(), is_string($upgraded) ? $upgraded : null]));
 
-        $installed = match (true) {
-            $reported && $upgraded && str_starts_with("$upgraded.", "$reported.") => $upgraded,
-            (bool) $reported => $reported,
-            default => $upgraded,
-        };
+        $installed = $reported
+            ? collect($known)->first(fn (string $version) => str_starts_with("$version.", "$reported.")) ?? $reported
+            : $known[0] ?? null;
 
         $latest = $this->releases->latest()['version'] ?? null;
 
@@ -78,6 +88,31 @@ class ServerOverviewService
             'latestVersion' => $latest,
             'updateAvailable' => $installed && $latest && $this->releases->isNewer($latest, $installed),
         ];
+    }
+
+    /**
+     * How many have played and how many are connected, as the log of the server says, and, when asked for, who
+     * they are, the last seen first, with the seconds they have played.
+     *
+     * @return Players
+     */
+    private function players(bool $withNames): array
+    {
+        $online = PlayerSession::query()->open()->distinct()->pluck('player_id');
+        $summary = ['total' => Player::query()->count(), 'online' => $online->count()];
+
+        if (! $withNames) {
+            return $summary;
+        }
+
+        $players = Player::query()->with('sessions')->latest('last_seen_at')->get();
+
+        return [...$summary, 'list' => array_values($players->map(fn (Player $player) => [
+            'name' => $player->name,
+            'online' => $online->contains($player->id),
+            'playtime' => $player->playtime(),
+            'lastSeenAt' => $player->last_seen_at?->toIso8601String(),
+        ])->all())];
     }
 
     /**

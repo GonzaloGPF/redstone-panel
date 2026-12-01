@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote')->hourly();
+// The players who connect and disconnect, and the version of the server (see BedrockLogService)
+Schedule::command('minecraft:read-log')->everyMinute()->withoutOverlapping();

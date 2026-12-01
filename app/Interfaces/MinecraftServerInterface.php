@@ -21,6 +21,7 @@ namespace App\Interfaces;
  *     checkedAt: string,
  * }
  * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
+ * @phpstan-type Backup array{name: string, size: int, createdAt: string}
  * @phpstan-type GameSettings array{levelName: ?string, gameMode: ?string, difficulty: ?string, maxPlayers: ?int, allowCheats: ?bool, viewDistance: ?int}
  */
 interface MinecraftServerInterface
@@ -45,4 +46,11 @@ interface MinecraftServerInterface
      * @return GameSettings
      */
     public function settings(): array;
+
+    /**
+     * The backups of the worlds, the newest first.
+     *
+     * @return list<Backup>
+     */
+    public function backups(): array;
 }

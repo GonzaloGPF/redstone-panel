@@ -2,7 +2,9 @@
 import { Head, usePage, usePoll } from '@inertiajs/vue3'
 import { computed } from 'vue'
 import AppLogoMark from '@/Components/Core/AppLogoMark.vue'
+import ServerBackupsCard from '@/Components/Server/ServerBackupsCard.vue'
 import ServerGameCard from '@/Components/Server/ServerGameCard.vue'
+import ServerPlayersCard from '@/Components/Server/ServerPlayersCard.vue'
 import ServerStatusCard from '@/Components/Server/ServerStatusCard.vue'
 import ServerVersionCard from '@/Components/Server/ServerVersionCard.vue'
 import ServerWorldsCard from '@/Components/Server/ServerWorldsCard.vue'
@@ -58,6 +60,10 @@ const state = computed(() => {
       <ServerVersionCard :overview="overview" :can-upgrade="canUpgrade" />
       <ServerGameCard :settings="overview?.settings" />
     </div>
-    <ServerWorldsCard :worlds="overview?.worlds" />
+    <ServerPlayersCard :players="overview?.players" />
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <ServerWorldsCard :worlds="overview?.worlds" />
+      <ServerBackupsCard :backups="overview?.backups" />
+    </div>
   </div>
 </template>

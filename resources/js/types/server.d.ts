@@ -34,6 +34,28 @@ export type GameSettings = {
   viewDistance: number | null
 }
 
+export type Backup = {
+  name: string
+  /** In bytes */
+  size: number
+  createdAt: string
+}
+
+export type PlayerSummary = {
+  name: string
+  online: boolean
+  /** Seconds played, the session on the way included */
+  playtime: number
+  lastSeenAt: string | null
+}
+
+/** How many have played and are playing. Who they are (list) is only given to the users of the panel */
+export type Players = {
+  total: number
+  online: number
+  list?: PlayerSummary[]
+}
+
 export type UpgradeStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 export type UpgradeSummary = {
@@ -56,5 +78,7 @@ export type ServerOverview = {
   upgradable: boolean
   worlds: World[]
   settings: GameSettings
+  backups: Backup[]
+  players: Players
   lastUpgrade: UpgradeSummary | null
 }

@@ -17,6 +17,7 @@ use RecursiveIteratorIterator;
  * @phpstan-import-type ServerStatus from MinecraftServerInterface
  * @phpstan-import-type World from MinecraftServerInterface
  * @phpstan-import-type GameSettings from MinecraftServerInterface
+ * @phpstan-import-type Backup from MinecraftServerInterface
  */
 class BedrockServerService implements MinecraftServerInterface
 {
@@ -35,6 +36,7 @@ class BedrockServerService implements MinecraftServerInterface
         private readonly int $port = 19132,
         private readonly float $timeout = 1.5,
         private readonly string $serverPath = '/home/minecraft/bedrock-server',
+        private readonly string $backupsPath = '/home/minecraft/backups',
     ) {}
 
     /**
@@ -111,6 +113,28 @@ class BedrockServerService implements MinecraftServerInterface
             'allowCheats' => isset($properties['allow-cheats']) ? $properties['allow-cheats'] === 'true' : null,
             'viewDistance' => isset($properties['view-distance']) ? (int) $properties['view-distance'] : null,
         ];
+    }
+
+    /**
+     * The compressed files of the folder of backups (the backup script keeps the last three).
+     *
+     * @return list<Backup>
+     */
+    public function backups(): array
+    {
+        if (! File::isDirectory($this->backupsPath)) {
+            return [];
+        }
+
+        return array_values(collect(File::files($this->backupsPath))
+            ->filter(fn ($file) => preg_match('/\.(tar\.gz|tgz|zip)$/', $file->getFilename()) === 1)
+            ->sortByDesc(fn ($file) => $file->getMTime())
+            ->map(fn ($file) => [
+                'name' => $file->getFilename(),
+                'size' => (int) $file->getSize(),
+                'createdAt' => Carbon::createFromTimestamp($file->getMTime())->toIso8601String(),
+            ])
+            ->all());
     }
 
     /**
