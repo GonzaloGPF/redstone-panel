@@ -12,24 +12,6 @@ beforeEach(function () {
     config(['inertia.testing.ensure_pages_exist' => false]);
 });
 
-/**
- * A server that counts how many times it is asked.
- */
-function countingServer(): MinecraftServerInterface
-{
-    return new class implements MinecraftServerInterface
-    {
-        public int $calls = 0;
-
-        public function status(): array
-        {
-            $this->calls++;
-
-            return app(FakeServerService::class)->status();
-        }
-    };
-}
-
 it('gives the fake server unless the real one is asked for', function () {
     expect(app(MinecraftServerInterface::class))->toBeInstanceOf(FakeServerService::class);
 
@@ -54,8 +36,7 @@ it('gives everybody the status of the server, deferred in its own group', functi
 })->with([Roles::ADMIN, Roles::USER]);
 
 it('asks the server once, however many times the status is read in a while', function () {
-    $server = countingServer();
-    $this->app->instance(MinecraftServerInterface::class, $server);
+    $server = fakeServer();
     config(['minecraft.status_ttl' => 15]);
 
     app(ServerStatusService::class)->current();

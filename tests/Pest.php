@@ -1,7 +1,10 @@
 <?php
 
+use App\Interfaces\MinecraftServerInterface;
+use App\Services\Minecraft\FakeServerService;
 use App\Traits\IsFilterable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /*
@@ -172,3 +175,54 @@ dataset('filterable models', function () {
         ->mapWithKeys(fn (string $model) => [class_basename($model) => [$model]])
         ->all();
 });
+
+/**
+ * minecraft.net says that the latest release of the Bedrock server for Linux is the given one.
+ */
+function fakeLatestRelease(string $version = '1.26.66.1'): void
+{
+    Http::fake([
+        'net-secondary.web.minecraft-services.net/*' => Http::response(['result' => ['links' => [
+            ['downloadType' => 'serverBedrockWindows', 'downloadUrl' => "https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-$version.zip"],
+            ['downloadType' => 'serverBedrockLinux', 'downloadUrl' => "https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-$version.zip"],
+            ['downloadType' => 'serverBedrockPreviewLinux', 'downloadUrl' => 'https://www.minecraft.net/bedrockdedicatedserver/bin-linux-preview/bedrock-server-9.99.0.1.zip'],
+        ]]]),
+    ]);
+}
+
+/**
+ * A Minecraft server that says the given status, and has the given worlds and settings.
+ *
+ * @param  array<string, mixed>  $status
+ */
+function fakeServer(array $status = []): MinecraftServerInterface
+{
+    $server = new class(array_merge(app(FakeServerService::class)->status(), $status)) implements MinecraftServerInterface
+    {
+        public int $calls = 0;
+
+        /** @param  array<string, mixed>  $fixedStatus */
+        public function __construct(public array $fixedStatus) {}
+
+        public function status(): array
+        {
+            $this->calls++;
+
+            return $this->fixedStatus;
+        }
+
+        public function worlds(): array
+        {
+            return app(FakeServerService::class)->worlds();
+        }
+
+        public function settings(): array
+        {
+            return app(FakeServerService::class)->settings();
+        }
+    };
+
+    app()->instance(MinecraftServerInterface::class, $server);
+
+    return $server;
+}

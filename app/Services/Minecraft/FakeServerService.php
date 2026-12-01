@@ -9,6 +9,8 @@ use App\Interfaces\MinecraftServerInterface;
  * development without the VPS, and a public demo of the panel.
  *
  * @phpstan-import-type ServerStatus from MinecraftServerInterface
+ * @phpstan-import-type World from MinecraftServerInterface
+ * @phpstan-import-type GameSettings from MinecraftServerInterface
  */
 class FakeServerService implements MinecraftServerInterface
 {
@@ -34,6 +36,32 @@ class FakeServerService implements MinecraftServerInterface
             'world' => 'Bedrock level',
             'gameMode' => 'Survival',
             'checkedAt' => now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return list<World>
+     */
+    public function worlds(): array
+    {
+        return [
+            ['name' => 'Bedrock level', 'folder' => 'Bedrock level', 'current' => true, 'size' => 48_234_496, 'modifiedAt' => now()->subMinutes(3)->toIso8601String()],
+            ['name' => 'Creative island', 'folder' => 'Creative island', 'current' => false, 'size' => 12_582_912, 'modifiedAt' => now()->subWeeks(2)->toIso8601String()],
+        ];
+    }
+
+    /**
+     * @return GameSettings
+     */
+    public function settings(): array
+    {
+        return [
+            'levelName' => 'Bedrock level',
+            'gameMode' => 'survival',
+            'difficulty' => 'normal',
+            'maxPlayers' => 10,
+            'allowCheats' => false,
+            'viewDistance' => 32,
         ];
     }
 }

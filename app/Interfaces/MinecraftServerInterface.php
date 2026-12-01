@@ -20,6 +20,8 @@ namespace App\Interfaces;
  *     gameMode: ?string,
  *     checkedAt: string,
  * }
+ * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
+ * @phpstan-type GameSettings array{levelName: ?string, gameMode: ?string, difficulty: ?string, maxPlayers: ?int, allowCheats: ?bool, viewDistance: ?int}
  */
 interface MinecraftServerInterface
 {
@@ -29,4 +31,18 @@ interface MinecraftServerInterface
      * @return ServerStatus
      */
     public function status(): array;
+
+    /**
+     * The worlds of the server, the one it plays marked as current, by name.
+     *
+     * @return list<World>
+     */
+    public function worlds(): array;
+
+    /**
+     * The settings of the game that can be told to anybody (no seeds, ports nor passwords).
+     *
+     * @return GameSettings
+     */
+    public function settings(): array;
 }

@@ -28,6 +28,7 @@
         <env name="DB_DATABASE" value="testing"/>
         <env name="FILES_DISK" value="testing"/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="INERTIA_SSR_ENABLED" value="false" force="true"/>
         <env name="MINECRAFT_DRIVER" value="fake" force="true"/>
         <env name="MINECRAFT_HOST" value="minecraft.test" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>

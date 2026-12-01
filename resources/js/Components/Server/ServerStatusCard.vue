@@ -61,7 +61,11 @@ const fields = computed(() => {
               v-text="server.motd"
             />
           </div>
-          <span class="text-sm text-muted-color" v-text="server.address" />
+          <span
+            v-if="server.address"
+            class="text-sm text-muted-color"
+            v-text="server.address"
+          />
         </template>
         <template v-else>
           <Skeleton width="10rem" height="1.75rem" />

@@ -8,12 +8,17 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 
 ## Features
 
-**Planned for the server**
+**The server**
 
-- **Live status**: online / offline, version, MOTD, players connected and latency, read with the Bedrock *Unconnected Ping* (RakNet over UDP), cached and refreshed with Inertia polling.
-- **One-click updates**: compares the installed version with the latest one published by Mojang and runs the update script of the VPS (backup, download, swap, restart) from a queued job, streaming its log to the page.
+- **Public home page**: anybody sees what is not sensitive: whether the server is up, the players connected, the version and the latest one, the settings of the game and the worlds, the current one marked. Everything is deferred and polled.
+- **Live status**: online / offline, version, MOTD, players connected and latency, read with the Bedrock *Unconnected Ping* (RakNet over UDP), cached for a few seconds.
+- **One-click upgrades** (admins only): the latest release comes from the same endpoint the download page of minecraft.net uses, so nobody copies links by hand. A queued job downloads and checks it, stops the server, keeps the current installation as a backup, unzips the new one, carries the settings, allowlist, permissions and worlds over, starts it and waits for it to answer. If anything fails after the swap, the previous installation is put back. Every step is logged and shown on the page while it runs.
+
+**Planned**
+
+- **Players**: the ones who have played, who is online and for how long, from the log of the server.
 - **Activity chart**: players online over time, sampled by the scheduler.
-- **Worlds**: list, back up, restore and switch the active world.
+- **Worlds**: back up, restore and switch the active world.
 - **Messages**: `say` / `tellraw` to the players through the server console.
 - **Audit log**: who did what, and when.
 
@@ -29,8 +34,10 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 ```
  Browser ── HTTPS ──▶ RedstonePanel (Laravel + Inertia SSR)
                          │  queue / scheduler
-                         ├── UDP 19132 ──▶ bedrock_server   (status ping)
-                         └── SSH / sudo ─▶ update & backup scripts on the VPS
+                         ├── UDP 19132 ──▶ bedrock_server        (status ping)
+                         ├── files ──────▶ worlds, server.properties (same user, same machine)
+                         ├── sudo ───────▶ systemctl stop / start bedrock
+                         └── HTTPS ──────▶ minecraft.net         (latest release, download)
 ```
 
 The status comes from the RakNet *unconnected ping*, the same UDP packet a Bedrock client sends to list a server: it needs no login nor access to the machine. `App\Interfaces\MinecraftServerInterface` has two implementations, chosen by `MINECRAFT_DRIVER`:
@@ -42,7 +49,7 @@ The status comes from the RakNet *unconnected ping*, the same UDP packet a Bedro
 
 `ServerStatusService` caches the status for `MINECRAFT_STATUS_TTL` seconds (15), so the dashboard can poll it (every 30 s) without hammering the server.
 
-The panel never runs arbitrary shell input: every action on the server maps to a fixed, whitelisted script, run by a queued job and recorded in the audit log.
+The panel never runs arbitrary shell input: every command is a fixed list of arguments, run without a shell by a queued job, and the only privileged ones (stopping and starting the service) are the two `sudo` allows.
 
 ## Stack
 
@@ -255,12 +262,43 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [x] RedstonePanel branding
 - [x] Logo, favicon and animated status mark
 - [x] Server status widget (Bedrock ping) and polling
-- [ ] Latest version check and update job with live log
+- [x] Public home page: status, versions, game settings and worlds
+- [x] Latest version check and upgrade job with live log
+- [ ] Players who have played, from the log of the server
 - [ ] Players-online sampling and activity chart
 - [ ] World backups, restore and switch
 - [ ] In-game messages
 - [ ] Audit log
-- [ ] Deployment to the VPS (Nginx + PHP-FPM or Docker, behind HTTPS)
+- [ ] Deployment to the VPS (see [Deployment](#deployment))
+
+## Deployment
+
+The panel lives in the same VPS as the Bedrock server and runs as its user (`minecraft`), so it reads the worlds and `server.properties` directly, with no SSH. With CloudPanel that is a PHP site whose user is `minecraft`:
+
+```
+/home/minecraft/
+├── htdocs/<domain>/        RedstonePanel (the document root is public/)
+├── bedrock-server/         The server: it stays where it is, outside the app
+├── bedrock-server.bak/     The previous installation, kept by every upgrade
+└── backups/
+```
+
+The server and its backups never go inside the app: a deploy must not touch them, and the server keeps running whatever happens to the panel. The app only knows where they are (`.env`):
+
+```dotenv
+MINECRAFT_DRIVER=bedrock
+MINECRAFT_HOST=127.0.0.1            # The ping does not leave the machine
+MINECRAFT_SERVER_PATH=/home/minecraft/bedrock-server
+MINECRAFT_SERVICE=bedrock           # /etc/systemd/system/bedrock.service
+```
+
+The upgrade replaces the old `minecraft-upgrade.sh`, so no script is carried into the app: its steps are `BedrockUpgradeService`, tested. The only privileged commands are stopping and starting the service, which the user of the panel runs with `sudo` and no password. Allow just those two (`sudo visudo -f /etc/sudoers.d/redstone-panel`, and check the path with `which systemctl`):
+
+```
+minecraft ALL=(root) NOPASSWD: /usr/bin/systemctl stop bedrock, /usr/bin/systemctl start bedrock
+```
+
+Upgrades run in the queue, so a worker has to be running as `minecraft` (a systemd service, for example) with `php artisan queue:work --timeout=900`. `unzip` has to be installed.
 
 ## Disclaimer
 

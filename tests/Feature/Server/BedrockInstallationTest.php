@@ -1,0 +1,59 @@
+<?php
+
+use App\Services\Minecraft\BedrockServerService;
+use Illuminate\Support\Facades\File;
+
+beforeEach(function () {
+    $this->path = storage_path('framework/testing/bedrock-'.Str::random(8));
+    File::ensureDirectoryExists("{$this->path}/worlds/GuadalCraft/db");
+    File::ensureDirectoryExists("{$this->path}/worlds/Old world");
+    File::put("{$this->path}/worlds/GuadalCraft/levelname.txt", "GuadalCraft\n");
+    File::put("{$this->path}/worlds/GuadalCraft/db/000001.ldb", str_repeat('x', 1500));
+    File::put("{$this->path}/worlds/GuadalCraft/level.dat", str_repeat('x', 500));
+    File::put("{$this->path}/worlds/Old world/level.dat", str_repeat('x', 100));
+    File::put("{$this->path}/server.properties", <<<'PROPERTIES'
+        # The name of the server
+        server-name=GuadalCraft
+        gamemode=survival
+        difficulty=hard
+        max-players=10
+        allow-cheats=false
+        view-distance=32
+        level-name=GuadalCraft
+        level-seed=1234567890
+        # A comment = with an equal sign
+        PROPERTIES);
+
+    $this->bedrock = new BedrockServerService('127.0.0.1', serverPath: $this->path);
+});
+
+afterEach(function () {
+    File::deleteDirectory($this->path);
+});
+
+it('lists the worlds, the current one first, with their size', function () {
+    $worlds = $this->bedrock->worlds();
+
+    expect($worlds)->toHaveCount(2)
+        ->and($worlds[0])->toMatchArray(['name' => 'GuadalCraft', 'folder' => 'GuadalCraft', 'current' => true, 'size' => 2012]) // levelname.txt, db/ and level.dat
+        ->and($worlds[1])->toMatchArray(['name' => 'Old world', 'folder' => 'Old world', 'current' => false, 'size' => 100])
+        ->and($worlds[0]['modifiedAt'])->not->toBeNull();
+});
+
+it('gives only the settings of the game anybody can know', function () {
+    expect($this->bedrock->settings())->toBe([
+        'levelName' => 'GuadalCraft',
+        'gameMode' => 'survival',
+        'difficulty' => 'hard',
+        'maxPlayers' => 10,
+        'allowCheats' => false,
+        'viewDistance' => 32,
+    ]);
+});
+
+it('has no worlds nor settings when the server is not installed there', function () {
+    $missing = new BedrockServerService('127.0.0.1', serverPath: '/nowhere/bedrock-server');
+
+    expect($missing->worlds())->toBe([])
+        ->and($missing->settings())->each->toBeNull();
+});

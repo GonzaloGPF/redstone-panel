@@ -169,6 +169,23 @@ export const Formatter = {
     return `${value}%`
   },
 
+  /** A size in bytes, in the unit that suits it, as the language of the user writes it: 48.2 MB */
+  bytes: (value?: InputValue): string => {
+    const bytes = toNumber(value)
+    const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte']
+    const index = Math.min(
+      units.length - 1,
+      Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024))
+    )
+
+    return new Intl.NumberFormat(Translator.getLocale(), {
+      style: 'unit',
+      unit: units[index],
+      unitDisplay: 'short',
+      maximumFractionDigits: 1,
+    }).format(bytes / 1024 ** index)
+  },
+
   /** A number as the language of the user writes it: 1,234.5 or 1234,5 */
   number: (value?: InputValue): string =>
     new Intl.NumberFormat(Translator.getLocale()).format(toNumber(value)),

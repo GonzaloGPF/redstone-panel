@@ -21,4 +21,10 @@ return [
         'es' => 'Español',
         'en' => 'Inglés',
     ],
+    'upgrade_statuses' => [
+        'pending' => 'En espera',
+        'running' => 'Actualizando',
+        'succeeded' => 'Completada',
+        'failed' => 'Fallida',
+    ],
 ];

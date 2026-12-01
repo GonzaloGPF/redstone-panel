@@ -21,4 +21,10 @@ return [
         'es' => 'Spanish',
         'en' => 'English',
     ],
+    'upgrade_statuses' => [
+        'pending' => 'Waiting',
+        'running' => 'Upgrading',
+        'succeeded' => 'Done',
+        'failed' => 'Failed',
+    ],
 ];

@@ -3,12 +3,20 @@
 namespace App\Services\Minecraft;
 
 use App\Interfaces\MinecraftServerInterface;
+use FilesystemIterator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
 /**
  * The Bedrock server of the VPS. Its status comes from the RakNet "unconnected ping": a UDP packet any client sends
- * to list a server, that needs no login nor access to the machine.
+ * to list a server, that needs no login nor access to the machine. The worlds and the settings are read from its
+ * installation, in the same machine as the panel.
  *
  * @phpstan-import-type ServerStatus from MinecraftServerInterface
+ * @phpstan-import-type World from MinecraftServerInterface
+ * @phpstan-import-type GameSettings from MinecraftServerInterface
  */
 class BedrockServerService implements MinecraftServerInterface
 {
@@ -26,6 +34,7 @@ class BedrockServerService implements MinecraftServerInterface
         private readonly string $host,
         private readonly int $port = 19132,
         private readonly float $timeout = 1.5,
+        private readonly string $serverPath = '/home/minecraft/bedrock-server',
     ) {}
 
     /**
@@ -51,6 +60,56 @@ class BedrockServerService implements MinecraftServerInterface
             'world' => $pong['world'] ?? null,
             'gameMode' => $pong['gameMode'] ?? null,
             'checkedAt' => now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * The folders of worlds/. Their name is the one of their levelname.txt, and the current one is the folder
+     * that server.properties says (level-name).
+     *
+     * @return list<World>
+     */
+    public function worlds(): array
+    {
+        $worldsPath = "{$this->serverPath}/worlds";
+
+        if (! File::isDirectory($worldsPath)) {
+            return [];
+        }
+
+        $current = $this->properties()['level-name'] ?? null;
+
+        return array_values(collect(File::directories($worldsPath))
+            ->map(function (string $path) use ($current) {
+                $folder = basename($path);
+                $levelName = "$path/levelname.txt";
+
+                return [
+                    'name' => File::exists($levelName) ? trim(File::get($levelName)) ?: $folder : $folder,
+                    'folder' => $folder,
+                    'current' => $folder === $current,
+                    'size' => $this->directorySize($path),
+                    'modifiedAt' => Carbon::createFromTimestamp(File::lastModified($path))->toIso8601String(),
+                ];
+            })
+            ->sortBy([['current', 'desc'], ['name', 'asc']])
+            ->all());
+    }
+
+    /**
+     * @return GameSettings
+     */
+    public function settings(): array
+    {
+        $properties = $this->properties();
+
+        return [
+            'levelName' => $properties['level-name'] ?? null,
+            'gameMode' => $properties['gamemode'] ?? null,
+            'difficulty' => $properties['difficulty'] ?? null,
+            'maxPlayers' => isset($properties['max-players']) ? (int) $properties['max-players'] : null,
+            'allowCheats' => isset($properties['allow-cheats']) ? $properties['allow-cheats'] === 'true' : null,
+            'viewDistance' => isset($properties['view-distance']) ? (int) $properties['view-distance'] : null,
         ];
     }
 
@@ -85,6 +144,45 @@ class BedrockServerService implements MinecraftServerInterface
             'world' => ($fields[7] ?? '') !== '' ? $fields[7] : null,
             'gameMode' => ($fields[8] ?? '') !== '' ? $fields[8] : null,
         ];
+    }
+
+    /**
+     * The key=value lines of server.properties, without the comments.
+     *
+     * @return array<string, string>
+     */
+    private function properties(): array
+    {
+        $file = "{$this->serverPath}/server.properties";
+
+        if (! File::exists($file)) {
+            return [];
+        }
+
+        return collect(preg_split('/\R/', File::get($file)) ?: [])
+            ->map(fn (string $line) => trim($line))
+            ->reject(fn (string $line) => $line === '' || str_starts_with($line, '#') || ! str_contains($line, '='))
+            ->mapWithKeys(function (string $line) {
+                [$key, $value] = explode('=', $line, 2);
+
+                return [trim($key) => trim($value)];
+            })
+            ->all();
+    }
+
+    /**
+     * The bytes of the files of a folder, the ones of its subfolders included.
+     */
+    private function directorySize(string $path): int
+    {
+        $size = 0;
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS));
+
+        foreach ($files as $file) {
+            $size += $file->getSize();
+        }
+
+        return $size;
     }
 
     /**

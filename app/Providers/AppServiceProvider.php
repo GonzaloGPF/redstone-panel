@@ -25,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
                 config()->string('minecraft.host'),
                 config()->integer('minecraft.port'),
                 config()->float('minecraft.timeout'),
+                config()->string('minecraft.server_path'),
             ),
             default => new FakeServerService(config()->string('minecraft.host'), config()->integer('minecraft.port')),
         });
@@ -44,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Who sees the statistics of the dashboard
         Gate::define('view-statistics', fn (User $user) => hasRole(Roles::ADMIN, $user));
+
+        // Who upgrades the Minecraft server
+        Gate::define('upgrade-server', fn (User $user) => hasRole(Roles::ADMIN, $user));
 
         // Fix https
         //        if (isset($_SERVER['HTTPS']) && ($_SERVER['HTTPS'] == 'on' || $_SERVER['HTTPS'] == 1) || isset($_SERVER['HTTP_X_FORWARDED_PROTO']) &&  $_SERVER['HTTP_X_FORWARDED_PROTO'] == 'https') {

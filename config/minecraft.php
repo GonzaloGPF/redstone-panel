@@ -40,4 +40,47 @@ return [
 
     'status_ttl' => (int) env('MINECRAFT_STATUS_TTL', 15),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Installation
+    |--------------------------------------------------------------------------
+    |
+    | Where the Bedrock server is installed in the machine of the panel, and the systemd service that runs it.
+    | The upgrade keeps the previous installation next to it, with the ".bak" suffix, as the manual script did.
+    | The panel runs as the user of the server, which needs to stop and start the service without a password:
+    | see the README.
+    |
+    */
+
+    'server_path' => env('MINECRAFT_SERVER_PATH', '/home/minecraft/bedrock-server'),
+
+    'service' => env('MINECRAFT_SERVICE', 'bedrock'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Releases
+    |--------------------------------------------------------------------------
+    |
+    | The download links of minecraft.net come from this endpoint: the same one its download page uses.
+    | The latest release is kept for release_ttl seconds.
+    |
+    */
+
+    'releases_url' => env('MINECRAFT_RELEASES_URL', 'https://net-secondary.web.minecraft-services.net/api/v1.0/download/links'),
+
+    'release_type' => 'serverBedrockLinux',
+
+    'release_ttl' => (int) env('MINECRAFT_RELEASE_TTL', 6 * 60 * 60),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Upgrade
+    |--------------------------------------------------------------------------
+    |
+    | Seconds to wait for the server to answer again after an upgrade, before it is rolled back.
+    |
+    */
+
+    'upgrade_wait' => (int) env('MINECRAFT_UPGRADE_WAIT', 90),
+
 ];
