@@ -56,6 +56,7 @@ it('lists only the public pages in the sitemap', function () {
     $this->get('/sitemap.xml')
         ->assertOk()
         ->assertHeader('Content-Type', 'application/xml')
+        ->assertSee('<?xml version="1.0" encoding="UTF-8"?>', false)
         ->assertSee('<loc>'.route('root').'</loc>', false)
         ->assertSee('<loc>'.route('about.show').'</loc>', false)
         ->assertDontSee(route('dashboard.show'), false)
