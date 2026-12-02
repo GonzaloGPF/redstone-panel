@@ -32,3 +32,7 @@ it('runs only commands that exist', function () {
         ->map(fn (string $step) => explode(' ', $step)[2])
         ->each(fn (string $command) => expect($commands)->toContain($command));
 });
+
+it('does not run the install scripts of development (git hooks, the browser of the tests)', function () {
+    expect(deploySteps())->toContain('yarn install --frozen-lockfile --ignore-scripts');
+});

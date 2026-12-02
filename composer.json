@@ -60,7 +60,7 @@
     "analyse": "phpstan analyse --memory-limit=1G --no-progress",
     "deploy": [
       "@composer install --no-dev --optimize-autoloader --no-interaction",
-      "yarn install --frozen-lockfile",
+      "yarn install --frozen-lockfile --ignore-scripts",
       "yarn build",
       "@php artisan migrate --force",
       "@php artisan optimize",
