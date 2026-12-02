@@ -97,3 +97,17 @@ export type DailyActivity = {
   days: string[]
   players: { name: string | null; hours: number[] }[]
 }
+
+export type ServerOperationType = 'switch_world' | 'restore_backup'
+
+/** The last switch of world or restore of a backup, with its log: in the dashboard, for the admins */
+export type ServerOperation = {
+  id: string
+  type: ServerOperationType
+  /** The folder of the world, or the name of the backup */
+  target: string
+  status: UpgradeStatus
+  startedAt: string | null
+  finishedAt: string | null
+  log: { at: string; message: string }[]
+}

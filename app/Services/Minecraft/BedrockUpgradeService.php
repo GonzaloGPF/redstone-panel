@@ -3,16 +3,12 @@
 namespace App\Services\Minecraft;
 
 use App\Enums\UpgradeStatuses;
-use App\Interfaces\MinecraftServerInterface;
 use App\Models\ServerUpgrade;
 use App\Services\ServerOverviewService;
 use App\Services\ServerStatusService;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Sleep;
 use RuntimeException;
 use Throwable;
 
@@ -33,9 +29,7 @@ class BedrockUpgradeService
     /** The files of the players in the installation: they are carried to the new one as they are */
     private const array KEPT_FILES = ['allowlist.json', 'permissions.json'];
 
-    private const int WAIT_STEP_SECONDS = 3;
-
-    public function __construct(private readonly MinecraftServerInterface $server) {}
+    public function __construct(private readonly BedrockControlService $control) {}
 
     public function run(ServerUpgrade $upgrade): void
     {
@@ -51,7 +45,7 @@ class BedrockUpgradeService
             $this->download($upgrade, $zip);
 
             $upgrade->addLog('Stopping the server');
-            $this->systemctl('stop');
+            $this->control->stop();
             $stopped = true;
 
             $upgrade->addLog('Keeping the current installation in '.basename($backupPath));
@@ -60,16 +54,16 @@ class BedrockUpgradeService
             $swapped = true;
 
             $upgrade->addLog('Unzipping the new version');
-            $this->command(['unzip', '-q', $zip, '-d', $serverPath]);
+            $this->control->command(['unzip', '-q', $zip, '-d', $serverPath]);
             File::ensureDirectoryExists($serverPath);
 
             $this->keepPlayerFiles($upgrade, $backupPath, $serverPath);
 
             $upgrade->addLog('Starting the server');
             $startedFrom = now()->startOfSecond();
-            $this->systemctl('start');
+            $this->control->start();
 
-            $this->waitUntilOnline($upgrade, $startedFrom);
+            $this->control->waitUntilStarted($startedFrom, $upgrade->addLog(...));
 
             $upgrade->addLog('Upgrade finished');
             $upgrade->update(['status' => UpgradeStatuses::SUCCEEDED, 'finished_at' => now()]);
@@ -105,9 +99,9 @@ class BedrockUpgradeService
             ->throw();
 
         $upgrade->addLog('Checking the download');
-        $this->command(['unzip', '-tq', $zip]);
+        $this->control->command(['unzip', '-tq', $zip]);
 
-        if (! str_contains($this->command(['unzip', '-Z1', $zip]), 'bedrock_server')) {
+        if (! str_contains($this->control->command(['unzip', '-Z1', $zip]), 'bedrock_server')) {
             throw new RuntimeException('The download has no bedrock_server in it');
         }
     }
@@ -192,30 +186,6 @@ class BedrockUpgradeService
     }
 
     /**
-     * Asks the server until it says it has started after the given moment (not a start of before the upgrade, which
-     * the log still has), or the time runs out.
-     */
-    private function waitUntilOnline(ServerUpgrade $upgrade, Carbon $since): void
-    {
-        $upgrade->addLog('Waiting for the server to start');
-        $attempts = (int) ceil(config()->integer('minecraft.upgrade_wait') / self::WAIT_STEP_SECONDS);
-
-        for ($attempt = 0; $attempt < $attempts; $attempt++) {
-            $status = $this->server->status();
-
-            if ($status['online'] && $status['startedAt'] && Carbon::parse($status['startedAt'])->gte($since)) {
-                $upgrade->addLog("The server has started, with the version {$status['version']}");
-
-                return;
-            }
-
-            Sleep::for(self::WAIT_STEP_SECONDS)->seconds();
-        }
-
-        throw new RuntimeException('The server did not start after the upgrade');
-    }
-
-    /**
      * Leaves the server as it was: the previous installation back in its place, if they were swapped, and running.
      */
     private function recover(ServerUpgrade $upgrade, string $serverPath, string $backupPath, bool $stopped, bool $swapped): void
@@ -223,23 +193,18 @@ class BedrockUpgradeService
         try {
             if ($swapped) {
                 $upgrade->addLog('Putting the previous installation back');
-                $this->systemctl('stop');
+                $this->control->stop();
                 File::deleteDirectory($serverPath);
                 $this->move($backupPath, $serverPath);
             }
 
             if ($stopped) {
                 $upgrade->addLog('Starting the server again');
-                $this->systemctl('start');
+                $this->control->start();
             }
         } catch (Throwable $exception) {
             $upgrade->addLog('The server could not be recovered: '.$exception->getMessage());
         }
-    }
-
-    private function systemctl(string $action): void
-    {
-        $this->command(['sudo', '-n', config()->string('minecraft.systemctl'), $action, config()->string('minecraft.service')]);
     }
 
     private function move(string $from, string $to): void
@@ -247,21 +212,5 @@ class BedrockUpgradeService
         if (! File::moveDirectory($from, $to)) {
             throw new RuntimeException("$from could not be moved to $to");
         }
-    }
-
-    /**
-     * Runs a command, without a shell, and gives its output. A command that fails stops the upgrade.
-     *
-     * @param  list<string>  $command
-     */
-    private function command(array $command): string
-    {
-        $result = Process::timeout(300)->run($command);
-
-        if ($result->failed()) {
-            throw new RuntimeException(implode(' ', $command).' failed: '.trim($result->errorOutput() ?: $result->output()));
-        }
-
-        return $result->output();
     }
 }

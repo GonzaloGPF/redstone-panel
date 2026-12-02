@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Roles;
+use App\Models\ServerOperation;
 use App\Models\ServerUpgrade;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -98,11 +99,32 @@ it('gives the admins the upgrade of the server, with its log, deferred with the 
                 ->has('upgrade.lastUpgrade.log', 1)));
 });
 
-it('does not give the upgrade of the server to the rest of the users, even if they ask for it', function () {
+it('gives the admins the worlds, to switch them, and the last operation in the server, with its log', function () {
+    $this->signIn();
+    ServerOperation::factory()->succeeded()->create(['log' => [['at' => now()->toIso8601String(), 'message' => 'Finished']]]);
+
+    $this->get(route('dashboard.show'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('operation')
+            ->missing('worlds')
+            ->loadDeferredProps('server', fn (Assert $reload) => $reload
+                ->where('operation.type', 'switch_world')
+                ->where('operation.target', 'Creative island')
+                ->where('operation.status', 'succeeded')
+                ->has('operation.log', 1))
+            ->loadDeferredProps('worlds', fn (Assert $reload) => $reload
+                ->has('worlds', 2)
+                ->where('worlds.0.current', true)));
+});
+
+it('does not give what manages the server to the rest of the users, even if they ask for it', function () {
     $this->signIn(User::factory()->create(['role' => Roles::USER]));
 
     $this->get(route('dashboard.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->missing('upgrade')
-            ->reload(only: ['upgrade'], callback: fn (Assert $reload) => $reload->missing('upgrade')));
+            ->reload(only: ['upgrade', 'operation', 'worlds'], callback: fn (Assert $reload) => $reload
+                ->missing('upgrade')
+                ->missing('operation')
+                ->missing('worlds')));
 });

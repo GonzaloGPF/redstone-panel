@@ -77,4 +77,9 @@ class FakeServerService implements MinecraftServerInterface
             'createdAt' => now()->subDays($days)->setTime(4, 0)->toIso8601String(),
         ], [0, 1, 2]);
     }
+
+    /**
+     * Nobody plays in the demo server: nobody reads it.
+     */
+    public function say(string $message): void {}
 }

@@ -33,16 +33,6 @@ function fakeUpgradeCommands(?string $failing = null): void
     ]);
 }
 
-/**
- * Asserts that the given action of systemctl ran on the service of the server as many times as given.
- */
-function expectSystemctl(string $action, int $times): void
-{
-    $matches = fn (PendingProcess $process) => $process->command === ['sudo', '-n', '/usr/bin/systemctl', $action, 'bedrock'];
-
-    $times ? Process::assertRanTimes($matches, $times) : Process::assertDidntRun($matches);
-}
-
 beforeEach(function () {
     $this->base = storage_path('framework/testing/upgrade-'.Str::random(8));
     $this->server = "{$this->base}/bedrock-server";
@@ -163,7 +153,7 @@ it('puts the previous installation back and starts it when the new one does not 
     expect($upgrade->status)->toBe(UpgradeStatuses::FAILED)
         ->and(File::get("{$this->server}/bedrock_server"))->toBe('old server')
         ->and(File::get("{$this->server}/worlds/GuadalCraft/level.dat"))->toBe('our world')
-        ->and(array_column($upgrade->log, 'message'))->toContain('Error: The server did not start after the upgrade', 'Putting the previous installation back', 'Starting the server again');
+        ->and(array_column($upgrade->log, 'message'))->toContain('Error: The server did not start', 'Putting the previous installation back', 'Starting the server again');
 
     expectSystemctl('start', 2); // The new installation, and the previous one again
 

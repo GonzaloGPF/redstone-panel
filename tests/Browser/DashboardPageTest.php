@@ -301,7 +301,7 @@ test('the cards and the chart are a pulsing skeleton until the statistics arrive
 
     $skeletons = fn () => (int) $page->script("document.querySelectorAll('.p-skeleton').length");
 
-    expect($skeletons())->toBe(11) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 cards and the chart
+    expect($skeletons())->toBe(13) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 cards, the chart and the 2 of the worlds
         ->and(array_column(statCards($page), 'value'))->each->toBeNull()
         ->and(chartPaint($page)['painted'])->toBe(0);
 
@@ -377,4 +377,36 @@ test('a regular user that lands on the dashboard gets no statistics', function (
 
     expect(statCards($page))->toBeEmpty()
         ->and(chartPaint($page)['painted'])->toBe(0);
+});
+
+test('an admin writes to the players, and can switch to the other world and restore the backups', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->assertSee('Message to the players')
+        ->assertCount('[data-world][data-current="false"] [data-switch-world] button', 1)
+        ->assertCount('[data-world][data-current="true"] [data-switch-world] button', 0)
+        ->assertCount('[data-backup] [data-restore-backup] button', 3)
+        ->type('message', 'The server stops in 5 minutes')
+        ->click('[data-send-message] button')
+        ->assertSee('Message sent to the players.')
+        ->assertValue('[data-server-message] input', '')
+        ->click('[data-switch-world] button')
+        ->assertSee('to switch to the world Creative island')
+        ->click('.p-dialog button:has-text("Play this world")')
+        ->assertSee('The demo server cannot be touched.') // The fake server of the tests
+        ->assertNoJavaScriptErrors();
+});
+
+test('the rest of the users do not get what manages the server', function () {
+    $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
+
+    $page = visit(route('dashboard.show', absolute: false));
+
+    $page->assertPresent('[data-backup]')
+        ->assertMissing('[data-server-message]')
+        ->assertMissing('[data-server-worlds]')
+        ->assertMissing('[data-restore-backup]')
+        ->assertNoJavaScriptErrors();
 });

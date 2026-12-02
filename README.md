@@ -11,7 +11,9 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 **The server**
 
 - **Public home page**: anybody sees what is not sensitive: whether the server is up, how many have played and are playing, the version and the latest one, the settings of the game, and the worlds (the current one marked). The users of the panel also see who the players are and how long they have played. Everything is deferred and polled.
-- **Dashboard** (private): the status and, for the admins, the upgrade of the server, the numbers of this month (hours played, games, size of the current world) and the hours each player played in each of the last 30 days; at the end, the backups of the worlds.
+- **Dashboard** (private): the status and, for the admins, a message to the players, the upgrade of the server, the numbers of this month (hours played, games, size of the current world), the hours each player played in each of the last 30 days and the worlds; at the end, the backups of the worlds.
+- **Switch worlds and restore backups** (admins): a queued job stops the server, changes `level-name` (or puts the world of the backup in place, keeping the one it replaces in `bedrock-server.world.bak`), starts it and waits for it to answer; if it does not, everything is put back. Only one upgrade, switch or restore runs at a time, and each one is logged and shown while it runs.
+- **Messages to the players** (admins): a line written from the dashboard reaches the chat of everybody connected (`say`), through the console of the server: handy to warn them before stopping it.
 - **Activity chart**: the hours played in each of the last 12 months, by player for the users of the panel and all together for everybody else.
 - **Players**: the log of the server is read every minute (only the new lines, surviving rotations) and every connection becomes a session: who has played, who is online and for how long. Players are known by their xuid, so a new gamertag is the same player. The log also gives the full version of the server (the ping only tells three parts).
 - **Live status**: online / offline, since when, version, players connected and the name of the server. Bedrock's NetherNet transport no longer answers the classic RakNet ping, so the status comes from the machine itself: the systemd service has to be active and the log has to say the server started. Cached for a few seconds.
@@ -19,8 +21,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 
 **Planned**
 
-- **Worlds**: back up, restore and switch the active world.
-- **Messages**: `say` / `tellraw` to the players through the server console.
+- **Consistent backups**: `save hold` / `save query` / `save resume` through the console, from the panel.
 - **Audit log**: who did what, and when.
 
 **Already in place (from my [Laravel + Inertia SSR + PrimeVue template](https://github.com/GonzaloGPF/laravel-inertia-ssr-primevue))**
@@ -37,6 +38,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
                          │  queue / scheduler
                          ├── files ──────▶ log, worlds, server.properties, backups (same user, same machine)
                          ├── systemctl ──▶ is-active bedrock (status), and stop / start with sudo
+                         ├── FIFO ───────▶ console of the server  (say)
                          └── HTTPS ──────▶ minecraft.net         (latest release, download)
 ```
 
@@ -298,6 +300,22 @@ StandardError=inherit
 ```
 
 `sudo -l -U minecraft` has to list `/usr/bin/systemctl start bedrock, /usr/bin/systemctl stop bedrock` with `NOPASSWD`. Since Bedrock 1.26, `server.properties` needs `transport=nethernet`.
+
+The console of the server (to write to the players) is its standard input: systemd gives it a FIFO that the panel writes in (`MINECRAFT_CONSOLE_PATH`, `/run/bedrock.stdin` by default). In `/etc/systemd/system/bedrock.socket`:
+
+```ini
+[Unit]
+PartOf=bedrock.service
+
+[Socket]
+ListenFIFO=/run/bedrock.stdin
+SocketUser=minecraft
+SocketGroup=minecraft
+SocketMode=0600
+RemoveOnStop=true
+```
+
+And in `bedrock.service`, `Requires=bedrock.socket` and `After=bedrock.socket` in `[Unit]`, and `Sockets=bedrock.socket` and `StandardInput=socket` in `[Service]` (`StandardOutput` stays the log). Then `systemctl daemon-reload && systemctl restart bedrock`.
 
 ### First install
 

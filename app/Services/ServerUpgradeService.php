@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\UpgradeServer;
+use App\Models\ServerOperation;
 use App\Models\ServerUpgrade;
 use App\Services\Minecraft\BedrockReleaseService;
 
@@ -28,6 +29,10 @@ class ServerUpgradeService
 
         if (ServerUpgrade::query()->active()->exists()) {
             return tl('upgrade_in_progress');
+        }
+
+        if (ServerOperation::query()->active()->exists()) {
+            return tl('operation_in_progress');
         }
 
         $versions = $this->overview->versions();

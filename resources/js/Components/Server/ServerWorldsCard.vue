@@ -1,18 +1,48 @@
 <script setup lang="ts">
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
+import { router } from '@inertiajs/vue3'
+import { ref } from 'vue'
+import AppButton from '@/Components/Core/AppButton.vue'
 import AppCard from '@/Components/Core/AppCard.vue'
 import AppEmpty from '@/Components/Core/AppEmpty.vue'
 import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
+import { useConfirm } from '@/stores/confirm'
 import type { World } from '@/types/server'
 
 type Props = {
   /** Skeletons take their place while it is undefined */
   worlds?: World[]
+  /** Shows a button to play each of the other worlds: in the dashboard, for the admins */
+  canSwitch?: boolean
+  /** Another operation is on the way in the server: the buttons wait */
+  busy?: boolean
 }
 
 defineProps<Props>()
+
+const { showConfirm } = useConfirm()
+const sending = ref<string | null>(null)
+
+async function play(world: World) {
+  const confirmed = await showConfirm(
+    Translator.tl('switch_world_confirm', { world: world.name }),
+    { okText: Translator.tl('play_this_world') }
+  )
+
+  if (!confirmed) return
+
+  router.put(
+    route('server-world.update'),
+    { folder: world.folder },
+    {
+      preserveScroll: true,
+      onStart: () => (sending.value = world.folder),
+      onFinish: () => (sending.value = null),
+    }
+  )
+}
 </script>
 <template>
   <AppCard :title="Translator.tl('worlds')" icon="public" data-server-worlds>
@@ -45,6 +75,17 @@ defineProps<Props>()
               time: Formatter.date(world.modifiedAt, true),
             })
           "
+        />
+        <AppButton
+          v-if="canSwitch && !world.current"
+          :label="Translator.tl('play_this_world')"
+          icon="swap_horiz"
+          size="small"
+          severity="secondary"
+          :disabled="busy"
+          :loading="sending === world.folder"
+          data-switch-world
+          @click="play(world)"
         />
       </li>
     </ul>

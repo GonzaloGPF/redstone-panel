@@ -52,4 +52,10 @@ interface MinecraftServerInterface
      * @return list<Backup>
      */
     public function backups(): array;
+
+    /**
+     * Writes a message in the chat of every player connected, as the server ([Server] message). It throws when
+     * the server cannot be told (it has no console).
+     */
+    public function say(string $message): void;
 }

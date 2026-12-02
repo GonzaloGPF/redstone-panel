@@ -1,17 +1,49 @@
 <script setup lang="ts">
 import Skeleton from 'primevue/skeleton'
+import { router } from '@inertiajs/vue3'
+import { ref } from 'vue'
+import AppButton from '@/Components/Core/AppButton.vue'
 import AppCard from '@/Components/Core/AppCard.vue'
 import AppEmpty from '@/Components/Core/AppEmpty.vue'
 import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
+import { useConfirm } from '@/stores/confirm'
 import type { Backup } from '@/types/server'
 
 type Props = {
   /** Skeletons take their place while it is undefined */
   backups?: Backup[]
+  /** Shows a button to restore each backup: for the admins */
+  canRestore?: boolean
+  /** Another operation is on the way in the server: the buttons wait */
+  busy?: boolean
 }
 
 defineProps<Props>()
+
+const { showConfirm } = useConfirm()
+const sending = ref<string | null>(null)
+
+async function restore(backup: Backup) {
+  const confirmed = await showConfirm(
+    Translator.tl('restore_confirm', {
+      date: Formatter.dateTimeFormat(backup.createdAt),
+    }),
+    { okText: Translator.actionTitle('restore') }
+  )
+
+  if (!confirmed) return
+
+  router.post(
+    route('server-restores.store'),
+    { backup: backup.name },
+    {
+      preserveScroll: true,
+      onStart: () => (sending.value = backup.name),
+      onFinish: () => (sending.value = null),
+    }
+  )
+}
 </script>
 <template>
   <AppCard
@@ -42,6 +74,17 @@ defineProps<Props>()
           <span
             class="ml-auto text-sm text-muted-color"
             v-text="Formatter.bytes(backup.size)"
+          />
+          <AppButton
+            v-if="canRestore"
+            :label="Translator.actionTitle('restore')"
+            icon="settings_backup_restore"
+            size="small"
+            severity="secondary"
+            :disabled="busy"
+            :loading="sending === backup.name"
+            data-restore-backup
+            @click="restore(backup)"
           />
         </li>
       </ul>

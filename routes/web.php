@@ -6,7 +6,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RootController;
+use App\Http\Controllers\ServerMessageController;
+use App\Http\Controllers\ServerRestoreController;
 use App\Http\Controllers\ServerUpgradeController;
+use App\Http\Controllers\ServerWorldController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTrashController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +32,9 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::resource('users', UserController::class);
             Route::post('server/upgrades', [ServerUpgradeController::class, 'store'])->name('server-upgrades.store');
+            Route::put('server/world', [ServerWorldController::class, 'update'])->name('server-world.update');
+            Route::post('server/restores', [ServerRestoreController::class, 'store'])->name('server-restores.store');
+            Route::post('server/messages', [ServerMessageController::class, 'store'])->name('server-messages.store');
             Route::put('users/{user}/restore', [UserTrashController::class, 'update'])->withTrashed()->name('users.restore');
             Route::delete('users/{user}/force', [UserTrashController::class, 'destroy'])->withTrashed()->name('users.force-delete');
         });

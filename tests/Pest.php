@@ -4,7 +4,9 @@ use App\Interfaces\MinecraftServerInterface;
 use App\Services\Minecraft\FakeServerService;
 use App\Traits\IsFilterable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
 /*
@@ -201,6 +203,9 @@ function fakeServer(array $status = []): MinecraftServerInterface
     {
         public int $calls = 0;
 
+        /** @var list<string> */
+        public array $said = [];
+
         /** @param  array<string, mixed>  $fixedStatus */
         public function __construct(public array $fixedStatus) {}
 
@@ -225,9 +230,24 @@ function fakeServer(array $status = []): MinecraftServerInterface
         {
             return app(FakeServerService::class)->backups();
         }
+
+        public function say(string $message): void
+        {
+            $this->said[] = $message;
+        }
     };
 
     app()->instance(MinecraftServerInterface::class, $server);
 
     return $server;
+}
+
+/**
+ * Asserts that the given action of systemctl ran on the service of the server as many times as given.
+ */
+function expectSystemctl(string $action, int $times): void
+{
+    $matches = fn (PendingProcess $process) => $process->command === ['sudo', '-n', '/usr/bin/systemctl', $action, 'bedrock'];
+
+    $times ? Process::assertRanTimes($matches, $times) : Process::assertDidntRun($matches);
 }

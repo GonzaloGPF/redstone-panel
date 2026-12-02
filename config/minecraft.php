@@ -59,6 +59,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Console
+    |--------------------------------------------------------------------------
+    |
+    | The FIFO that systemd gives the server as its standard input (bedrock.socket): what is written in it reaches
+    | the console of the server, as the messages to the players. See the README.
+    |
+    */
+
+    'console_path' => env('MINECRAFT_CONSOLE_PATH', '/run/bedrock.stdin'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Log and backups
     |--------------------------------------------------------------------------
     |

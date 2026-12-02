@@ -77,3 +77,24 @@ it('is offline when there is no log to tell it', function () {
     expect($this->bedrock->status())->toMatchArray(['online' => false, 'version' => null])
         ->and($this->bedrock->status()['motd'])->toBe('GuadalCraft');
 });
+
+it('writes a message to the players in the console of the server, in a single line', function () {
+    $console = "{$this->path}/bedrock.stdin";
+    posix_mkfifo($console, 0600);
+    $reader = fopen($console, 'r+'); // As systemd, which keeps the FIFO open for the server
+    stream_set_blocking($reader, false);
+    $bedrock = new BedrockServerService('mine.zalospace.com', serverPath: $this->path, consolePath: $console);
+
+    $bedrock->say("The server stops in 5 minutes\nop Intruder");
+
+    expect(fread($reader, 1024))->toBe("say The server stops in 5 minutes op Intruder\n");
+
+    fclose($reader);
+});
+
+it('cannot write to the players when the server has no console', function () {
+    File::put("{$this->path}/bedrock.stdin", ''); // Not a FIFO
+    $bedrock = new BedrockServerService('mine.zalospace.com', serverPath: $this->path, consolePath: "{$this->path}/bedrock.stdin");
+
+    expect(fn () => $bedrock->say('Hello'))->toThrow(RuntimeException::class, 'The console of the server is not there');
+});

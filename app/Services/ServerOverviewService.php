@@ -68,6 +68,16 @@ class ServerOverviewService
     }
 
     /**
+     * The worlds of the server, the one it plays first: in the dashboard, for the admins, to switch them.
+     *
+     * @return list<World>
+     */
+    public function worlds(): array
+    {
+        return $this->installation()['worlds'];
+    }
+
+    /**
      * The world the server plays, if it is installed in this machine.
      *
      * @return World|null

@@ -4,8 +4,11 @@ import { Head, usePoll } from '@inertiajs/vue3'
 import AppChart from '@/Components/Core/AppChart.vue'
 import AppStatCard from '@/Components/Core/AppStatCard.vue'
 import ServerBackupsCard from '@/Components/Server/ServerBackupsCard.vue'
+import ServerMessageCard from '@/Components/Server/ServerMessageCard.vue'
+import ServerOperationCard from '@/Components/Server/ServerOperationCard.vue'
 import ServerStatusCard from '@/Components/Server/ServerStatusCard.vue'
 import ServerVersionCard from '@/Components/Server/ServerVersionCard.vue'
+import ServerWorldsCard from '@/Components/Server/ServerWorldsCard.vue'
 import useAuth from '@/composables/useAuth'
 import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
@@ -14,18 +17,22 @@ import type { DashboardStats } from '@/types/dashboard'
 import type {
   Backup,
   DailyActivity,
+  ServerOperation,
   ServerStatus,
   ServerUpgradeState,
+  World,
 } from '@/types/server'
 
 /**
  * All are deferred: they are undefined until the backend gives them. The statistics are never given to the users
- * that are not admins; the status of the server is for everybody, and it is polled with the upgrade of the server,
- * which only the admins get.
+ * that are not admins; the status of the server is for everybody, and it is polled with what only the admins get
+ * to manage the server: its upgrade, its worlds and the last switch of world or restore (null when there was none).
  */
 type Props = {
   server?: ServerStatus
   upgrade?: ServerUpgradeState
+  operation?: ServerOperation | null
+  worlds?: World[]
   backups?: Backup[]
   stats?: DashboardStats
   hoursByDay?: DailyActivity
@@ -38,7 +45,19 @@ const props = defineProps<Props>()
 
 const { isAdmin } = useAuth()
 
-usePoll(SERVER_POLL_INTERVAL, { only: ['server', 'upgrade'] })
+usePoll(SERVER_POLL_INTERVAL, {
+  only: ['server', 'upgrade', 'operation', 'worlds', 'backups'],
+})
+
+const isActive = (status?: string) =>
+  status === 'pending' || status === 'running'
+
+// Only one upgrade, switch of world or restore at a time
+const busy = computed(
+  () =>
+    isActive(props.upgrade?.lastUpgrade?.status) ||
+    isActive(props.operation?.status)
+)
 
 // The hours played: 12.5 h
 const hours = (value: number) => `${Formatter.number(value)} h`
@@ -59,6 +78,8 @@ const dailyHours = computed<ChartSeries[] | undefined>(() =>
     <Head :title="Translator.tl('dashboard')" />
     <div class="flex flex-col gap-6 pb-6">
       <ServerStatusCard :server="server" />
+      <ServerMessageCard v-if="isAdmin" :disabled="!server?.online" />
+      <ServerOperationCard v-if="isAdmin && operation" :operation="operation" />
       <ServerVersionCard v-if="isAdmin" :versions="upgrade" can-upgrade />
       <template v-if="isAdmin">
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -93,8 +114,13 @@ const dailyHours = computed<ChartSeries[] | undefined>(() =>
           :series="dailyHours"
           icon="bar_chart"
         />
+        <ServerWorldsCard :worlds="worlds" can-switch :busy="busy" />
       </template>
-      <ServerBackupsCard :backups="backups" />
+      <ServerBackupsCard
+        :backups="backups"
+        :can-restore="isAdmin"
+        :busy="busy"
+      />
     </div>
   </div>
 </template>

@@ -27,4 +27,8 @@ return [
         'succeeded' => 'Done',
         'failed' => 'Failed',
     ],
+    'server_operation_types' => [
+        'switch_world' => 'World switch',
+        'restore_backup' => 'Backup restore',
+    ],
 ];

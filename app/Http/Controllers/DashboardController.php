@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\DashboardService;
 use App\Services\PlayerActivityService;
+use App\Services\ServerOperationService;
 use App\Services\ServerOverviewService;
 use App\Services\ServerStatusService;
 use Illuminate\Support\Facades\Gate;
@@ -17,9 +18,10 @@ class DashboardController extends Controller
      * is shown right away and each group is loaded on its own. The rest of the users get the page without them.
      * Statistics are not a listing of entities, so they are not behind the Filter System.
      * The status of the Minecraft server and its backups are for everybody, deferred too; the page polls the status. The admins also get
-     * what they need to upgrade the server (versions and last upgrade, with its log), polled with the status.
+     * what they need to manage the server, polled with the status: the versions and the last upgrade, the worlds, to
+     * switch them, and the last switch of world or restore, with their logs.
      */
-    public function show(DashboardService $dashboard, ServerStatusService $serverStatus, ServerOverviewService $serverOverview, PlayerActivityService $activity): Response
+    public function show(DashboardService $dashboard, ServerStatusService $serverStatus, ServerOverviewService $serverOverview, ServerOperationService $operations, PlayerActivityService $activity): Response
     {
         $server = Inertia::defer(fn () => $serverStatus->current(), 'server');
         $backups = Inertia::defer(fn () => $serverOverview->backups(), 'backups');
@@ -35,8 +37,10 @@ class DashboardController extends Controller
             'hoursByDay' => Inertia::defer(fn () => $activity->hoursByDay(byPlayer: true), 'charts'),
         ];
 
-        if (Gate::allows('upgrade-server')) {
+        if (Gate::allows('manage-server')) {
             $props['upgrade'] = Inertia::defer(fn () => $serverOverview->upgrade(), 'server');
+            $props['operation'] = Inertia::defer(fn () => $operations->last(), 'server');
+            $props['worlds'] = Inertia::defer(fn () => $serverOverview->worlds(), 'worlds');
         }
 
         return Inertia::render('Dashboard/DashboardPage', $props);

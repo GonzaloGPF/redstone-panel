@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use RuntimeException;
 
 /**
  * The Bedrock server of the VPS, in the same machine as the panel. With the NetherNet transport the server does
@@ -31,6 +32,7 @@ class BedrockServerService implements MinecraftServerInterface
         private readonly string $backupsPath = '/home/minecraft/backups',
         private readonly string $service = 'bedrock',
         private readonly string $systemctl = '/usr/bin/systemctl',
+        private readonly string $consolePath = '/run/bedrock.stdin',
     ) {}
 
     /**
@@ -126,6 +128,32 @@ class BedrockServerService implements MinecraftServerInterface
                 'createdAt' => Carbon::createFromTimestamp($file->getMTime())->toIso8601String(),
             ])
             ->all());
+    }
+
+    /**
+     * Writes "say <message>" in the console of the server: the FIFO that systemd gives it as its standard input
+     * (bedrock.socket, see the README). The message is a single line, so nothing else gets to the console.
+     * The FIFO is opened for reading and writing, so it never blocks, whether the server reads it or not.
+     */
+    public function say(string $message): void
+    {
+        $line = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $message));
+
+        if ($line === '') {
+            return;
+        }
+
+        if (! file_exists($this->consolePath) || filetype($this->consolePath) !== 'fifo') {
+            throw new RuntimeException("The console of the server is not there: {$this->consolePath}");
+        }
+
+        $console = @fopen($this->consolePath, 'r+');
+
+        if ($console === false || fwrite($console, "say $line\n") === false) {
+            throw new RuntimeException("The console of the server cannot be written: {$this->consolePath}");
+        }
+
+        fclose($console);
     }
 
     /**
