@@ -20,6 +20,8 @@ export type PageProps<
 > = T & {
   /** The name of the app, `APP_NAME` of the .env file */
   appName: string
+  /** The language of the request: the server renders the page in it, as it has no <html lang> to read */
+  locale: string
   /** Whether anybody can create an account (REGISTRATION_ENABLED) */
   canRegister: boolean
   auth: {

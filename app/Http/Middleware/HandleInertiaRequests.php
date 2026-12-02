@@ -62,6 +62,7 @@ class HandleInertiaRequests extends Middleware
                 'location' => $request->url(),
             ],
             'appName' => config('app.name'),
+            'locale' => app()->getLocale(),
             'canRegister' => (bool) config('auth.registration'),
             'flash_message_data' => session('flash_message_data'),
             'constants' => resolve(ConstantsService::class)->getConstants(),

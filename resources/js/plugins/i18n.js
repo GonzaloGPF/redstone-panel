@@ -36,8 +36,12 @@ export const options = {
     EventBus.emit(Events.i18n_loaded)
   },
 }
-export const optionsSSR = {
-  lang: locales.getLocale(),
+/**
+ * The server renders every page in the language of its request (the locale prop): it has no document to read
+ * it from, and it is a new one on each page, not the one of the first page the server rendered.
+ */
+export const optionsSSR = (lang) => ({
+  lang: lang || 'en',
   fallbackLocale: 'en',
   resolve: (lang) => {
     const data = import.meta.glob('../../../lang/*.json', { eager: true })
@@ -46,4 +50,4 @@ export const optionsSSR = {
   onLoad: () => {
     EventBus.emit(Events.i18n_loaded)
   },
-}
+})

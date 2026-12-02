@@ -8,7 +8,7 @@ export function registerPlugins(app, props = {}, isSSR = false) {
   app
     .use(ZiggyVue, isSSR ? getSSRZiggyOptions(props) : undefined)
     .use(createPinia())
-    .use(i18n, isSSR ? optionsSSR : options)
+    .use(i18n, isSSR ? optionsSSR(props.locale) : options)
     .use(PrimeVue, primeVueConfig)
 }
 

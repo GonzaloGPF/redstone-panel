@@ -2,6 +2,7 @@
 
 use App\Enums\Languages;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 it('keeps in the session the language that someone who is not logged chooses', function () {
     $this->from('/about')
@@ -69,4 +70,15 @@ it('gives who registers the language that was in use', function (?string $chosen
     'the one chosen' => ['es', 'es'],
     'another one chosen' => ['en', 'en'],
     'the one of the application, when none was chosen' => [null, 'en'],
+]);
+
+it('tells the pages their language, which the SSR server renders them in', function (?string $chosen, string $locale) {
+    config(['app.locale' => 'en', 'inertia.testing.ensure_pages_exist' => false]);
+
+    $this->withSession($chosen ? ['language' => $chosen] : [])
+        ->get('/about')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('locale', $locale));
+})->with([
+    'the one chosen' => ['es', 'es'],
+    'the one of the application until one is chosen' => [null, 'en'],
 ]);
