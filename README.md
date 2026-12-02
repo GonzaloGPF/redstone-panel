@@ -1,10 +1,10 @@
 # RedstonePanel
 
-A small, self-hosted control panel for the private **Minecraft Bedrock** server I run on a VPS for my partner and me. It shows the state of the server, updates it to the latest Bedrock release with one click, and will grow into world management, in-game messages and activity charts.
+A small, self-hosted control panel for the private **Minecraft Bedrock** server I run on a VPS to play with friends. It shows the state of the server and who plays, updates it to the latest Bedrock release with one click, switches its worlds, backs them up every day and restores them, and writes to the players in the chat.
 
 It is also a portfolio project: a real (if tiny) production app built with the same stack and standards I use at work — Laravel, Inertia with SSR, Vue 3 + TypeScript and PrimeVue — with tests, static analysis, CI and AI-assisted development conventions.
 
-> Status: early. The admin foundation (auth, users, roles, dashboard, i18n, theming) is done; the Minecraft features are being built. See the [roadmap](#roadmap).
+> Status: in production at [mine.zalospace.com](https://mine.zalospace.com), deployed on every push. See the [roadmap](#roadmap).
 
 ## Features
 
