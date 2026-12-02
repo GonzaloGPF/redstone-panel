@@ -300,7 +300,13 @@ StandardError=inherit
 
 ### First install
 
-1. **DNS**: an `A` record of `mine.zalospace.com` to the IP of the VPS. Then, in CloudPanel, the root directory of the site is `mine.zalospace.com/public`, its PHP version 8.4, a MySQL database for it, and a Let's Encrypt certificate.
+1. **The site**. In CloudPanel, `mine.zalospace.com` was created as a static site, because it was made for the user of the server before there was a panel. CloudPanel cannot turn it into a PHP site, and deleting it deletes its user and its home (the server and its worlds), so it is given PHP by hand:
+   - A PHP-FPM 8.4 pool that runs as `minecraft`, in `/etc/php/8.4/fpm/pool.d/mine.zalospace.com.conf` (a copy of the pools CloudPanel makes, with `user = minecraft` and `listen = 127.0.0.1:19002`), and `systemctl reload php8.4-fpm`.
+   - The vhost of the site (the Vhost tab of CloudPanel) with `root .../public`, `try_files $uri $uri/ /index.php?$query_string`, and the `.php` files passed to `fastcgi_pass 127.0.0.1:19002`.
+   - A MySQL database and its user, made with the master credentials (`clpctl db:show:master-credentials`).
+   - An `A` record of `mine.zalospace.com` to the IP of the VPS, and then a Let's Encrypt certificate (the SSL/TLS tab).
+
+   The PHP of the command line is 8.2: as `minecraft`, `alias php='php8.4'` and `alias composer='php8.4 /usr/local/bin/composer'` in `~/.bashrc`. Node comes from [nvm](https://github.com/nvm-sh/nvm) (`nvm install 24 && corepack enable`).
 2. **The code**, as `minecraft`, in the folder of the site (it has to be empty):
 
    ```bash
@@ -308,7 +314,7 @@ StandardError=inherit
    git clone https://github.com/GonzaloGPF/redstone-panel.git .
    cp .env.example .env    # then edit it, see below
    composer deploy         # dependencies, build, migrations, caches
-   php artisan key:generate
+   php artisan key:generate --force
    php artisan storage:link
    php artisan optimize
    php artisan user:create --admin
@@ -350,7 +356,7 @@ StandardError=inherit
    WantedBy=multi-user.target
    ```
 
-   `redstone-ssr.service` is the same with `ExecStart=/usr/bin/php8.4 artisan inertia:start-ssr` and the `PATH` of Node (`Environment=PATH=...`). Then `systemctl daemon-reload && systemctl enable --now redstone-queue redstone-ssr`.
+   `redstone-ssr.service` is the same with `ExecStart=/usr/bin/php8.4 artisan inertia:start-ssr` and the `PATH` of the Node of nvm (`Environment=PATH=/home/minecraft/.nvm/versions/node/v24.23.0/bin:/usr/local/bin:/usr/bin:/bin`, to update when Node is). Then `systemctl daemon-reload && systemctl enable --now redstone-queue redstone-ssr`.
 
 ### Deploying a new version
 

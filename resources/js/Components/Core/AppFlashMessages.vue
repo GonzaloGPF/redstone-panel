@@ -3,7 +3,7 @@ import AppAlert from '@/Components/Core/AppAlert.vue'
 import { useFlashMessages } from '@/stores/flashMessages'
 import { storeToRefs } from 'pinia'
 import { usePage } from '@inertiajs/vue3'
-import { computed, ref, toRefs, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRefs, watch } from 'vue'
 import { FlashMessage } from '@/types/flash-messages'
 
 const { props } = toRefs(usePage())
@@ -24,14 +24,20 @@ const pushFlashMessage = () => {
 watch(
   flashMessageData,
   () => {
+    if (import.meta.env.SSR) return // The message is shown once the page is in the browser
+
     setTimeout(pushFlashMessage, 50)
   },
   { immediate: true }
 )
 
-addEventListener('popstate', () => {
+// Only in the browser: the server renders the page without a history
+const onPopState = () => {
   fromBack.value = true
-})
+}
+
+onMounted(() => addEventListener('popstate', onPopState))
+onBeforeUnmount(() => removeEventListener('popstate', onPopState))
 </script>
 <template>
   <div v-if="flashMessages && flashMessages.length" class="messages-container">

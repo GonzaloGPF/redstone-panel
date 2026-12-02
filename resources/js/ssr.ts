@@ -7,6 +7,17 @@ import { app } from '@/config/app'
 import BaseLayout from '@/Layouts/BaseLayout.vue'
 import { registerDirectives } from '@/directives/primevue'
 import { registerPlugins } from '@/plugins/registerPlugins'
+import { route as ziggyRoute } from '../../vendor/tightenco/ziggy/dist'
+
+/**
+ * The routes of the page, as Laravel shares them (the ziggy prop), for route() in the server: the browser has them
+ * from @routes, the server only from the page.
+ */
+function ziggyConfigOf(props: Record<string, unknown>) {
+  const ziggy = props.ziggy as { location: string } & Record<string, unknown>
+
+  return { ...ziggy, location: new URL(ziggy.location) }
+}
 
 createServer((page) =>
   createInertiaApp({
@@ -27,8 +38,17 @@ createServer((page) =>
     },
     setup({ App, props, plugin }) {
       const app = createSSRApp({ render: () => h(App, props) }).use(plugin)
+      const ziggy = ziggyConfigOf(page.props)
 
-      registerPlugins(app, props, true)
+      // The components call route() as a global, as the browser has it: the server needs it too, with the routes
+      // of this page. Only the current location changes from a page to another, which route() alone does not use.
+      globalThis.route = ((
+        name?: string,
+        params?: unknown,
+        absolute?: boolean
+      ) => ziggyRoute(name, params, absolute, ziggy)) as typeof route
+
+      registerPlugins(app, page.props, true)
       registerDirectives(app)
 
       return app
