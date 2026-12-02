@@ -58,7 +58,8 @@ jobs:
         run: php artisan migrate --force
 
       # A page that the SSR server cannot render is sent empty, to be rendered by the browser: it works, so nothing
-      # says it failed. Here a failure of the SSR server is an error (throw_on_error), and the pages must arrive rendered.
+      # says it failed. Here a failure of the SSR server is an error (throw_on_error), and the pages must arrive rendered
+      # and styled, or the browser shows them unstyled until the JavaScript runs.
       - name: Render the public pages with the SSR server
         env:
           SESSION_DRIVER: array
@@ -70,5 +71,9 @@ jobs:
           php artisan serve --port=8000 &
           sleep 5
           for path in / /login /about /forgot-password; do
-            curl -sf "http://127.0.0.1:8000$path" | grep -q 'id="app"><div' || { echo "$path was not rendered by the SSR server"; exit 1; }
+            html="$(curl -sf "http://127.0.0.1:8000$path")"
+            grep -q 'id="app"><div' <<< "$html" || { echo "$path was not rendered by the SSR server"; exit 1; }
+            # Painted before the JavaScript runs: with the styles of PrimeVue, and the content not in an inert <template>
+            grep -q 'data-primevue-style-id="global-variables"' <<< "$html" || { echo "$path has no styles of PrimeVue"; exit 1; }
+            ! grep -q '<template><main' <<< "$html" || { echo "$path has its content in a <template>"; exit 1; }
           done

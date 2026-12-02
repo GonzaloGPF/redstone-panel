@@ -26,18 +26,18 @@ EventBus.on(Events.i18n_loaded, () => {
       <AppGlobalLoader />
       <AppFlashMessages />
       <AppConfirm />
+      <!-- The directive and the classes go on the main element: on the Transition, the server renders it as an inert
+           <template>, and the page is blank until the JavaScript runs. No appear: the first page arrives painted -->
       <Transition
-        v-show="i18nLoaded"
         name="page"
         mode="out-in"
         enter-from-class="opacity-0"
         leave-to-class="opacity-0"
-        class="transition ease-in-out duration-150"
-        appear
       >
         <main
+          v-show="i18nLoaded"
           :key="$page.component"
-          class="container mx-auto px-0 pb-0 md:px-6 lg:px-8 mb-auto mt-2"
+          class="container mx-auto px-0 pb-0 md:px-6 lg:px-8 mb-auto mt-2 transition ease-in-out duration-150"
         >
           <slot />
         </main>

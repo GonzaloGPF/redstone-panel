@@ -42,6 +42,9 @@
             })()
         </script>
 
+        <!-- The order of the CSS layers, before the CSS of the application, as PrimeVue sets it in the browser (cssLayer.order in plugins/primevue.js): its styles go below the utilities of Tailwind -->
+        <style data-primevue-style-id="layer-order">@layer theme, base, primevue;</style>
+
         <!-- Scripts -->
         @routes
         @vite(['resources/js/app.ts', "resources/js/Pages/{$page['component']}.vue"])

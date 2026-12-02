@@ -25,13 +25,17 @@ import { Events } from '@/config/events'
 
 export default i18nVue
 
+/**
+ * The translations are in the bundle (they are small): they are resolved at once, in the browser as in the server,
+ * so the page the server rendered is not hidden while they load.
+ */
+const translations = import.meta.glob('../../../lang/*.json', { eager: true })
+const resolve = (lang) => translations[`../../../lang/php_${lang}.json`].default
+
 export const options = {
   lang: locales.getLocale(),
   fallbackLocale: 'en',
-  resolve: async (lang) => {
-    const data = import.meta.glob('../../../lang/*.json')
-    return await data[`../../../lang/php_${lang}.json`]()
-  },
+  resolve,
   onLoad: () => {
     EventBus.emit(Events.i18n_loaded)
   },
@@ -43,10 +47,7 @@ export const options = {
 export const optionsSSR = (lang) => ({
   lang: lang || 'en',
   fallbackLocale: 'en',
-  resolve: (lang) => {
-    const data = import.meta.glob('../../../lang/*.json', { eager: true })
-    return data[`../../../lang/php_${lang}.json`].default
-  },
+  resolve,
   onLoad: () => {
     EventBus.emit(Events.i18n_loaded)
   },

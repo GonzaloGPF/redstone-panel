@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { router } from '@inertiajs/vue3'
 import { ref } from 'vue'
+import { isLoaded } from 'laravel-vue-i18n'
 
 let timeout: ReturnType<typeof setTimeout> | null = null
 
@@ -10,7 +11,8 @@ let visits = 0
 export const useLoader = defineStore('loader', () => {
   const loading = ref(false)
   const progress = ref(0)
-  const i18nLoaded = ref(false)
+  // The translations load at once, before the store is made: the event of their loading has already gone
+  const i18nLoaded = ref(isLoaded())
 
   const start = () => {
     loading.value = true

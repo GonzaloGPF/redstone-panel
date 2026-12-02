@@ -6,10 +6,11 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { app } from '@/config/app'
 import BaseLayout from '@/Layouts/BaseLayout.vue'
 import { registerDirectives } from '@/directives/primevue'
+import { primeVueStyleSheets } from '@/plugins/primevueStyles'
 import { registerPlugins } from '@/plugins/registerPlugins'
 
-createServer((page) =>
-  createInertiaApp({
+createServer(async (page) => {
+  const rendered = await createInertiaApp({
     page,
     render: renderToString,
     title: (title) => app.getAppTitle(title, page.props.appName as string),
@@ -39,4 +40,7 @@ createServer((page) =>
       return app
     },
   })
-)
+
+  // The styles of PrimeVue, which only the browser adds otherwise: see primeVueStyleSheets()
+  return { ...rendered, head: [...rendered.head, primeVueStyleSheets()] }
+})
