@@ -260,7 +260,7 @@ test('the cards and the chart are a pulsing skeleton until the statistics arrive
 
     $skeletons = fn () => (int) $page->script("document.querySelectorAll('.p-skeleton').length");
 
-    expect($skeletons())->toBe(7) // The 2 lines of the server status, the 4 cards and the chart
+    expect($skeletons())->toBe(9) // The 2 lines of the server status, the 2 of the versions, the 4 cards and the chart
         ->and(array_column(statCards($page), 'value'))->each->toBeNull()
         ->and(chartPaint($page)['painted'])->toBe(0);
 

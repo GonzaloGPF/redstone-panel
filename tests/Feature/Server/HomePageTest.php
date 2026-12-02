@@ -21,7 +21,6 @@ it('tells anybody about the server, deferred: its status, versions, worlds and g
             ->component('Root/RootPage', false)
             ->missing('server')
             ->missing('overview')
-            ->where('canUpgrade', false)
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->where('server.online', true)
                 ->where('server.maxPlayers', 10)
@@ -46,21 +45,17 @@ it('does not tell a guest the address of the server, nor the log of the upgrades
                 ->missing('overview.lastUpgrade.log')));
 });
 
-it('tells a user the address, and only an admin the log and that they can upgrade', function (Roles $role, bool $admin) {
+it('tells a user the address, and nobody the log of the upgrades, which is in the dashboard', function (Roles $role) {
     $this->signIn(User::factory()->create(['role' => $role]));
     ServerUpgrade::factory()->succeeded()->create(['log' => [['at' => now()->toIso8601String(), 'message' => 'Upgrade finished']]]);
 
     $this->get(route('root'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('canUpgrade', $admin)
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->has('server.address')
-                ->when($admin, fn (Assert $props) => $props->has('overview.lastUpgrade.log', 1))
-                ->unless($admin, fn (Assert $props) => $props->missing('overview.lastUpgrade.log'))));
-})->with([
-    'an admin' => [Roles::ADMIN, true],
-    'a user' => [Roles::USER, false],
-]);
+                ->where('overview.lastUpgrade.status', 'succeeded')
+                ->missing('overview.lastUpgrade.log')));
+})->with([Roles::ADMIN, Roles::USER]);
 
 it('knows the four parts of the version when the last upgrade installed it', function () {
     fakeServer(['version' => '1.26.66']);

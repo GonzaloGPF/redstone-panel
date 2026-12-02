@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Roles;
+use App\Models\ServerUpgrade;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -72,4 +73,30 @@ it('lets only the admins see the statistics', function () {
 
     expect(Gate::forUser($admin)->allows('view-statistics'))->toBeTrue()
         ->and(Gate::forUser($regular)->allows('view-statistics'))->toBeFalse();
+});
+
+it('gives the admins the upgrade of the server, with its log, deferred with the status', function () {
+    fakeLatestRelease('1.26.66.1');
+    $this->signIn();
+    ServerUpgrade::factory()->succeeded()->create(['to_version' => '1.21.120.4', 'log' => [['at' => now()->toIso8601String(), 'message' => 'Upgrade finished']]]);
+
+    $this->get(route('dashboard.show'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('upgrade')
+            ->loadDeferredProps('server', fn (Assert $reload) => $reload
+                ->where('upgrade.installedVersion', '1.21.120.4')
+                ->where('upgrade.latestVersion', '1.26.66.1')
+                ->where('upgrade.updateAvailable', true)
+                ->where('upgrade.upgradable', false) // The fake server of the tests
+                ->where('upgrade.lastUpgrade.status', 'succeeded')
+                ->has('upgrade.lastUpgrade.log', 1)));
+});
+
+it('does not give the upgrade of the server to the rest of the users, even if they ask for it', function () {
+    $this->signIn(User::factory()->create(['role' => Roles::USER]));
+
+    $this->get(route('dashboard.show'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('upgrade')
+            ->reload(only: ['upgrade'], callback: fn (Assert $reload) => $reload->missing('upgrade')));
 });

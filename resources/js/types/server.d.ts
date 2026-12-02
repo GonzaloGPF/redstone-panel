@@ -69,18 +69,22 @@ export type UpgradeSummary = {
   log?: { at: string; message: string }[]
 }
 
-/** What the home page tells about the server, besides its status (see ServerOverviewService) */
-export type ServerOverview = {
+/** The versions of the server and its last upgrade: with its log, and the upgrade button, in the dashboard */
+export type ServerUpgradeState = {
   installedVersion: string | null
   latestVersion: string | null
   updateAvailable: boolean
   /** Whether this server can be upgraded from the panel: the demo one cannot */
   upgradable: boolean
+  lastUpgrade: UpgradeSummary | null
+}
+
+/** What the home page tells about the server, besides its status (see ServerOverviewService) */
+export type ServerOverview = ServerUpgradeState & {
   worlds: World[]
   settings: GameSettings
   backups: Backup[]
   players: Players
-  lastUpgrade: UpgradeSummary | null
 }
 
 /** The hours played in each of the last months (Y-m), by player, or all together without names (name null) */

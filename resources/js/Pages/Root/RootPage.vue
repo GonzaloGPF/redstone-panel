@@ -24,7 +24,6 @@ type Props = {
   overview?: ServerOverview
   /** Deferred too, but not polled: it changes slowly */
   activity?: PlayerActivity
-  canUpgrade: boolean
 }
 
 // The status is kept for 15 seconds in the backend: asking more often gives nothing new
@@ -77,7 +76,7 @@ const state = computed(() => {
     </header>
     <ServerStatusCard :server="server" />
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <ServerVersionCard :overview="overview" :can-upgrade="canUpgrade" />
+      <ServerVersionCard :versions="overview" />
       <ServerGameCard :settings="overview?.settings" />
     </div>
     <ServerPlayersCard :players="overview?.players" />

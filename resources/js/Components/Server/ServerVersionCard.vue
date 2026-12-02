@@ -10,12 +10,12 @@ import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
 import { useConfirm } from '@/stores/confirm'
 import type { Severity } from '@/types/design'
-import type { ServerOverview, UpgradeStatus } from '@/types/server'
+import type { ServerUpgradeState, UpgradeStatus } from '@/types/server'
 
 type Props = {
   /** A skeleton takes its place while it is undefined */
-  overview?: ServerOverview
-  /** Whether the user can start an upgrade: only the admins */
+  versions?: ServerUpgradeState
+  /** Shows the button to upgrade the server: in the dashboard, for the admins */
   canUpgrade?: boolean
 }
 
@@ -31,7 +31,7 @@ const props = defineProps<Props>()
 const { showConfirm } = useConfirm()
 const sending = ref(false)
 
-const lastUpgrade = computed(() => props.overview?.lastUpgrade)
+const lastUpgrade = computed(() => props.versions?.lastUpgrade)
 const upgrading = computed(
   () =>
     lastUpgrade.value?.status === 'pending' ||
@@ -39,11 +39,11 @@ const upgrading = computed(
 )
 
 const versionTag = computed<{ severity: Severity; label: string }>(() => {
-  if (!props.overview?.latestVersion || !props.overview.installedVersion) {
+  if (!props.versions?.latestVersion || !props.versions.installedVersion) {
     return { severity: 'secondary', label: Translator.tl('unknown') }
   }
 
-  return props.overview.updateAvailable
+  return props.versions.updateAvailable
     ? { severity: 'warn', label: Translator.tl('update_available') }
     : { severity: 'success', label: Translator.tl('up_to_date') }
 })
@@ -51,13 +51,13 @@ const versionTag = computed<{ severity: Severity; label: string }>(() => {
 const showUpgradeButton = computed(
   () =>
     props.canUpgrade &&
-    props.overview?.upgradable &&
-    props.overview.updateAvailable &&
+    props.versions?.upgradable &&
+    props.versions.updateAvailable &&
     !upgrading.value
 )
 
 async function upgrade() {
-  const version = props.overview?.latestVersion
+  const version = props.versions?.latestVersion
   const confirmed = await showConfirm(
     Translator.tl('upgrade_confirm', { version }),
     { okText: Translator.tl('upgrade_to', { version }) }
@@ -82,7 +82,7 @@ async function upgrade() {
     icon="system_update"
     data-server-version
   >
-    <div v-if="overview" class="flex flex-col gap-4">
+    <div v-if="versions" class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center gap-2">
         <Tag
           :severity="versionTag.severity"
@@ -99,7 +99,7 @@ async function upgrade() {
           <dd
             class="text-xl font-semibold"
             data-installed-version
-            v-text="overview.installedVersion ?? '-'"
+            v-text="versions.installedVersion ?? '-'"
           />
         </div>
         <div>
@@ -110,14 +110,14 @@ async function upgrade() {
           <dd
             class="text-xl font-semibold"
             data-latest-version
-            v-text="overview.latestVersion ?? '-'"
+            v-text="versions.latestVersion ?? '-'"
           />
         </div>
       </dl>
       <AppButton
         v-if="showUpgradeButton"
         :label="
-          Translator.tl('upgrade_to', { version: overview.latestVersion })
+          Translator.tl('upgrade_to', { version: versions.latestVersion })
         "
         icon="upgrade"
         :loading="sending"

@@ -60,12 +60,12 @@ test('a guest sees the status, the versions, the game and the worlds, but not th
         ->and(texts($page, '[data-upgrade-button]'))->toBe([]);
 });
 
-test('an admin upgrades the server after confirming it, and sees how it goes', function () {
+test('an admin upgrades the server from the dashboard after confirming it, and sees how it goes', function () {
     config(['minecraft.driver' => 'bedrock']);
     fakeServer(['version' => '1.26.52']);
     $this->actingAs(User::factory()->admin()->create(['language' => Languages::EN]));
 
-    $page = visit('/');
+    $page = visit(route('dashboard.show', absolute: false));
     waitForOverview($page);
 
     $page->click('[data-upgrade-button] button')
@@ -89,7 +89,7 @@ test('cancelling the confirmation does not upgrade the server', function () {
     fakeServer(['version' => '1.26.52']);
     $this->actingAs(User::factory()->admin()->create(['language' => Languages::EN]));
 
-    $page = visit('/');
+    $page = visit(route('dashboard.show', absolute: false));
     waitForOverview($page);
 
     $page->click('[data-upgrade-button] button')
@@ -98,6 +98,19 @@ test('cancelling the confirmation does not upgrade the server', function () {
 
     expect(ServerUpgrade::query()->count())->toBe(0);
     Queue::assertNothingPushed();
+});
+
+test('the home page tells whether there is an upgrade, but nobody upgrades from it, not even an admin', function () {
+    config(['minecraft.driver' => 'bedrock']);
+    fakeServer(['version' => '1.26.52']);
+    $this->actingAs(User::factory()->admin()->create(['language' => Languages::EN]));
+
+    $page = visit('/');
+    waitForOverview($page);
+
+    $page->assertSee('Update available')
+        ->assertNotPresent('[data-upgrade-button]')
+        ->assertNoJavaScriptErrors();
 });
 
 test('a user sees the address but cannot upgrade the server', function () {
@@ -113,14 +126,14 @@ test('a user sees the address but cannot upgrade the server', function () {
         ->assertNotPresent('[data-upgrade-button]');
 });
 
-test('an admin follows the log of the upgrade on the way', function () {
+test('an admin follows the log of the upgrade on the way in the dashboard', function () {
     ServerUpgrade::factory()->running()->create(['log' => [
         ['at' => now()->toIso8601String(), 'message' => 'Downloading 1.26.66.1'],
         ['at' => now()->toIso8601String(), 'message' => 'Stopping the server'],
     ]]);
     $this->actingAs(User::factory()->admin()->create(['language' => Languages::EN]));
 
-    $page = visit('/');
+    $page = visit(route('dashboard.show', absolute: false));
     waitForOverview($page);
 
     $page->assertSee('Upgrading')
