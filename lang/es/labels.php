@@ -112,4 +112,7 @@ return [
     'started' => 'Encendido',
     'hours_played' => 'Horas jugadas',
     'hours_played_per_month' => 'Horas jugadas por mes',
+    'hours_this_month' => 'Horas jugadas este mes',
+    'sessions_this_month' => 'Partidas este mes',
+    'current_world_size' => 'Tamaño del mundo actual',
 ];

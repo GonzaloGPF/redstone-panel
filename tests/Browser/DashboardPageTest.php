@@ -2,6 +2,7 @@
 
 use App\Enums\Languages;
 use App\Enums\Roles;
+use App\Models\PlayerSession;
 use App\Models\User;
 
 /**
@@ -117,8 +118,9 @@ beforeEach(function () {
     $this->actingAs($this->admin);
 });
 
-test('the dashboard has a card with the total of users and three template cards', function () {
+test('the dashboard has the cards of the users, the hours and games of this month and the size of the world', function () {
     User::factory(4)->create();
+    PlayerSession::factory()->create(['connected_at' => now()->startOfMonth()->addHour(), 'disconnected_at' => now()->startOfMonth()->addHours(2)->addMinutes(30)]);
 
     $page = visit(route('dashboard.show', absolute: false));
 
@@ -129,9 +131,13 @@ test('the dashboard has a card with the total of users and three template cards'
     $page->assertSee('Total users')
         ->assertNoJavaScriptErrors();
 
-    expect(array_column($cards, 'title'))->toBe(['Total users', 'Label 1', 'Label 2', 'Label 3'])
-        ->and($cards[0]['value'])->toBe('5') // The admin and the 4 others
-        ->and(array_slice(array_column($cards, 'value'), 1))->each->toMatch('/^\d{1,3}$/'); // The template ones are a random number
+    expect(array_column($cards, 'title'))->toBe(['Total users', 'Hours played this month', 'Games this month', 'Size of the current world'])
+        ->and(array_column($cards, 'value'))->toBe([
+            '5', // The admin and the 4 others
+            '1.5 h',
+            '1',
+            '46 MB', // The current world of the fake server
+        ]);
 });
 
 test('the chart gives the users created in each month of the last year', function () {
@@ -260,7 +266,7 @@ test('the cards and the chart are a pulsing skeleton until the statistics arrive
 
     $skeletons = fn () => (int) $page->script("document.querySelectorAll('.p-skeleton').length");
 
-    expect($skeletons())->toBe(9) // The 2 lines of the server status, the 2 of the versions, the 4 cards and the chart
+    expect($skeletons())->toBe(11) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 cards and the chart
         ->and(array_column(statCards($page), 'value'))->each->toBeNull()
         ->and(chartPaint($page)['painted'])->toBe(0);
 
@@ -314,7 +320,7 @@ test('the dashboard is translated', function () {
 
     expectDashboardLoaded($page);
 
-    expect(array_column(statCards($page), 'title'))->toBe(['Usuarios totales', 'Etiqueta 1', 'Etiqueta 2', 'Etiqueta 3']);
+    expect(array_column(statCards($page), 'title'))->toBe(['Usuarios totales', 'Horas jugadas este mes', 'Partidas este mes', 'Tamaño del mundo actual']);
 
     $page->assertSee('Nuevos usuarios por mes')
         ->assertSee('Últimos 12 meses')

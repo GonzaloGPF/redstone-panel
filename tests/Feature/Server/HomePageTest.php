@@ -113,5 +113,5 @@ it('knows the four parts of the version from the log of the server', function ()
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->where('overview.installedVersion', '1.26.52.3')
-                ->has('overview.backups', 3)));
+                ->missing('overview.backups')));
 });

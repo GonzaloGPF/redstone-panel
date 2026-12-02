@@ -28,21 +28,26 @@ it('gives an admin the page right away and the statistics deferred, each group o
             ->missing('usersByMonth')
             ->loadDeferredProps('stats', fn (Assert $reload) => $reload
                 ->where('stats.users', 3)
-                ->has('stats.placeholders', 3)
+                ->has('stats.hoursThisMonth')
+                ->has('stats.sessionsThisMonth')
+                ->where('stats.worldSize', 48_234_496) // The current world of the fake server
                 ->missing('usersByMonth'))
             ->loadDeferredProps('charts', fn (Assert $reload) => $reload
                 ->has('usersByMonth', 12)
                 ->missing('stats')));
 });
 
-it('gives the placeholders a number each', function () {
-    $this->signIn();
+it('gives everybody the backups of the server, deferred on their own', function (Roles $role) {
+    $this->signIn(User::factory()->create(['role' => $role]));
 
     $this->get(route('dashboard.show'))
         ->assertInertia(fn (Assert $page) => $page
-            ->loadDeferredProps('stats', fn (Assert $reload) => $reload
-                ->where('stats.placeholders', fn ($placeholders) => collect($placeholders)->every(fn ($number) => is_int($number) && $number >= 0))));
-});
+            ->missing('backups')
+            ->loadDeferredProps('backups', fn (Assert $reload) => $reload
+                ->has('backups', 3)
+                ->has('backups.0', fn (Assert $backup) => $backup->hasAll(['name', 'size', 'createdAt']))
+                ->missing('server')));
+})->with([Roles::ADMIN, Roles::USER]);
 
 it('does not count the deleted users', function () {
     $this->signIn();

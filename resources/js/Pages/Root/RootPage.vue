@@ -3,7 +3,6 @@ import { Head, usePage, usePoll } from '@inertiajs/vue3'
 import { computed } from 'vue'
 import AppChart from '@/Components/Core/AppChart.vue'
 import AppLogoMark from '@/Components/Core/AppLogoMark.vue'
-import ServerBackupsCard from '@/Components/Server/ServerBackupsCard.vue'
 import ServerGameCard from '@/Components/Server/ServerGameCard.vue'
 import ServerPlayersCard from '@/Components/Server/ServerPlayersCard.vue'
 import ServerStatusCard from '@/Components/Server/ServerStatusCard.vue'
@@ -89,9 +88,6 @@ const state = computed(() => {
       icon="bar_chart"
       data-activity-chart
     />
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <ServerWorldsCard :worlds="overview?.worlds" />
-      <ServerBackupsCard :backups="overview?.backups" />
-    </div>
+    <ServerWorldsCard :worlds="overview?.worlds" />
   </div>
 </template>

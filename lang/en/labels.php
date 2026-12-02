@@ -112,4 +112,7 @@ return [
     'started' => 'Started',
     'hours_played' => 'Hours played',
     'hours_played_per_month' => 'Hours played per month',
+    'hours_this_month' => 'Hours played this month',
+    'sessions_this_month' => 'Games this month',
+    'current_world_size' => 'Size of the current world',
 ];

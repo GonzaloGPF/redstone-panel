@@ -83,7 +83,6 @@ export type ServerUpgradeState = {
 export type ServerOverview = ServerUpgradeState & {
   worlds: World[]
   settings: GameSettings
-  backups: Backup[]
   players: Players
 }
 

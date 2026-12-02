@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PlayerSession;
 use App\Models\User;
 
 /**
@@ -9,17 +10,24 @@ use App\Models\User;
  */
 class DashboardService
 {
+    public function __construct(private readonly ServerOverviewService $serverOverview) {}
+
     /**
-     * The cards of statistics. Only the first one is real: the rest are placeholders with a random number,
-     * to lay out the page until there is data to show.
+     * The cards of statistics: the users of the panel, how much the server was played this month (the hours of the
+     * sessions that started in it, the one on the way until now, and how many they were) and the size of the world
+     * it plays, in bytes (null when it is not installed in this machine).
      *
-     * @return array{users: int, placeholders: list<int>}
+     * @return array{users: int, hoursThisMonth: float, sessionsThisMonth: int, worldSize: ?int}
      */
     public function stats(): array
     {
+        $sessions = PlayerSession::query()->where('connected_at', '>=', now()->startOfMonth())->get();
+
         return [
             'users' => User::query()->count(),
-            'placeholders' => array_map(fn () => random_int(0, 1000), range(1, 3)),
+            'hoursThisMonth' => round($sessions->sum(fn (PlayerSession $session) => $session->duration()) / 3600, 1),
+            'sessionsThisMonth' => $sessions->count(),
+            'worldSize' => $this->serverOverview->currentWorld()['size'] ?? null,
         ];
     }
 

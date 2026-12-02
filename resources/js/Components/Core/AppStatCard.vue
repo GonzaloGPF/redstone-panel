@@ -7,13 +7,20 @@ import { Formatter } from '@/objects/Formatter'
 type Props = {
   label: string
   icon?: string
-  /** A pulsing skeleton takes its place while it is undefined (the statistic is still loading). */
-  value?: number
+  /** A pulsing skeleton takes its place while it is undefined (the statistic is still loading). Null is no value: - */
+  value?: number | null
+  /** How the value is written: as a number in the language of the user, unless another is given (12.5 h, 48 MB) */
+  formatter?: (value: number) => string
 }
 
 const props = defineProps<Props>()
 
-const formatted = computed(() => Formatter.number(props.value))
+const formatted = computed(() => {
+  if (props.value === undefined) return ''
+  if (props.value === null) return '-'
+
+  return (props.formatter ?? Formatter.number)(props.value)
+})
 </script>
 <template>
   <AppCard :title="label" :icon="icon" data-stat-card>

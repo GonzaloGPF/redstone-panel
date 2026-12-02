@@ -159,7 +159,7 @@ test('the overview of the server is translated', function () {
 
 test('a guest sees how many have played and are playing, and a user who they are', function () {
     $steve = Player::factory()->create(['name' => 'Steve42', 'last_seen_at' => now()]);
-    PlayerSession::factory()->for($steve)->open()->create(['connected_at' => now()->subMinutes(75)]);
+    PlayerSession::factory()->for($steve)->open()->create(['connected_at' => now()->subMinutes(75)->subSeconds(20)]); // MySQL rounds the fractions of a second
     Player::factory()->create(['name' => 'Alex_Rose', 'last_seen_at' => now()->subWeek()]);
 
     $guest = visit('/');
@@ -181,12 +181,22 @@ test('a guest sees how many have played and are playing, and a user who they are
         ->and(texts($page, '[data-player] [data-playtime]')[0])->toBe('1 h 15 min');
 });
 
-test('the backups are listed, the newest first, with their size', function () {
-    $page = visit('/');
-    waitForOverview($page);
+test('the backups are listed in the dashboard, the newest first, with their size, and not in the home page', function () {
+    $home = visit('/');
+    waitForOverview($home);
+
+    $home->assertDontSee('Backups');
+
+    $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
+    $page = visit(route('dashboard.show', absolute: false));
+
+    for ($attempt = 0; $attempt < 50 && count(texts($page, '[data-backup]')) === 0; $attempt++) {
+        usleep(100_000);
+    }
 
     $page->assertSee('Backups')
-        ->assertSee('Latest');
+        ->assertSee('Latest')
+        ->assertNoJavaScriptErrors();
 
     expect(texts($page, '[data-backup]'))->toHaveCount(3);
 });

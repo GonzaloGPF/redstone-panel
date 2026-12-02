@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * What the home page tells about the server, besides its status: its version and the latest one, its worlds, the
- * settings of the game, its backups, its players and the last upgrade. None of it is sensitive, and what is
+ * settings of the game, its players and the last upgrade. None of it is sensitive, and what is
  * personal (the names of the players) is only given when asked for. The upgrades are in the dashboard, for the
  * admins (see upgrade()).
  *
@@ -41,26 +41,56 @@ class ServerOverviewService
     ) {}
 
     /**
-     * @return array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool, upgradable: bool, worlds: list<World>, settings: GameSettings, backups: list<Backup>, players: Players, lastUpgrade: ?UpgradeSummary}
+     * @return array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool, upgradable: bool, worlds: list<World>, settings: GameSettings, players: Players, lastUpgrade: ?UpgradeSummary}
      */
     public function overview(bool $withPlayerNames = false): array
     {
-        /** @var array{worlds: list<World>, settings: GameSettings, backups: list<Backup>} $installation */
-        $installation = Cache::remember(self::INSTALLATION_CACHE_KEY, self::INSTALLATION_TTL, fn () => [
-            'worlds' => $this->server->worlds(),
-            'settings' => $this->server->settings(),
-            'backups' => $this->server->backups(),
-        ]);
+        $installation = $this->installation();
 
         return [
             ...$this->versions(),
             'upgradable' => config('minecraft.driver') === 'bedrock',
             'worlds' => $installation['worlds'],
             'settings' => $installation['settings'],
-            'backups' => $installation['backups'],
             'players' => $this->players($withPlayerNames),
             'lastUpgrade' => $this->lastUpgrade(withLog: false),
         ];
+    }
+
+    /**
+     * The backups of the worlds, the newest first: in the dashboard, for the users of the panel.
+     *
+     * @return list<Backup>
+     */
+    public function backups(): array
+    {
+        return $this->installation()['backups'];
+    }
+
+    /**
+     * The world the server plays, if it is installed in this machine.
+     *
+     * @return World|null
+     */
+    public function currentWorld(): ?array
+    {
+        return collect($this->installation()['worlds'])->firstWhere('current', true);
+    }
+
+    /**
+     * What the disk of the server has: worlds, settings and backups, kept for a minute, as the worlds are measured
+     * file by file.
+     *
+     * @return array{worlds: list<World>, settings: GameSettings, backups: list<Backup>}
+     */
+    private function installation(): array
+    {
+        /** @var array{worlds: list<World>, settings: GameSettings, backups: list<Backup>} */
+        return Cache::remember(self::INSTALLATION_CACHE_KEY, self::INSTALLATION_TTL, fn () => [
+            'worlds' => $this->server->worlds(),
+            'settings' => $this->server->settings(),
+            'backups' => $this->server->backups(),
+        ]);
     }
 
     /**

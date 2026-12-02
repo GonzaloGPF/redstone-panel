@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Head, usePoll } from '@inertiajs/vue3'
 import AppChart from '@/Components/Core/AppChart.vue'
 import AppStatCard from '@/Components/Core/AppStatCard.vue'
+import ServerBackupsCard from '@/Components/Server/ServerBackupsCard.vue'
 import ServerStatusCard from '@/Components/Server/ServerStatusCard.vue'
 import ServerVersionCard from '@/Components/Server/ServerVersionCard.vue'
 import useAuth from '@/composables/useAuth'
@@ -10,7 +11,7 @@ import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
 import type { ChartSeries } from '@/types/chart'
 import type { DashboardStats, MonthlyTotal } from '@/types/dashboard'
-import type { ServerStatus, ServerUpgradeState } from '@/types/server'
+import type { Backup, ServerStatus, ServerUpgradeState } from '@/types/server'
 
 /**
  * All are deferred: they are undefined until the backend gives them. The statistics are never given to the users
@@ -20,11 +21,10 @@ import type { ServerStatus, ServerUpgradeState } from '@/types/server'
 type Props = {
   server?: ServerStatus
   upgrade?: ServerUpgradeState
+  backups?: Backup[]
   stats?: DashboardStats
   usersByMonth?: MonthlyTotal[]
 }
-
-const PLACEHOLDERS = 3
 
 // The backend keeps the status for 15 seconds (minecraft.status_ttl): often enough to follow an upgrade
 const SERVER_POLL_INTERVAL = 10_000
@@ -35,10 +35,8 @@ const { isAdmin } = useAuth()
 
 usePoll(SERVER_POLL_INTERVAL, { only: ['server', 'upgrade'] })
 
-// The placeholder cards are there, loading, before their numbers arrive
-const placeholders = computed<(number | undefined)[]>(
-  () => props.stats?.placeholders ?? new Array(PLACEHOLDERS).fill(undefined)
-)
+// The hours played: 12.5 h
+const hours = (value: number) => `${Formatter.number(value)} h`
 
 const monthLabels = computed(() =>
   props.usersByMonth?.map(({ month }) => Formatter.month(month))
@@ -58,8 +56,9 @@ const newUsers = computed<ChartSeries[] | undefined>(
     <Head :title="Translator.tl('dashboard')" />
     <div class="flex flex-col gap-6 pb-6">
       <ServerStatusCard :server="server" />
+      <ServerVersionCard v-if="isAdmin" :versions="upgrade" can-upgrade />
+      <ServerBackupsCard :backups="backups" />
       <template v-if="isAdmin">
-        <ServerVersionCard :versions="upgrade" can-upgrade />
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AppStatCard
             :label="Translator.tl('total_users')"
@@ -67,11 +66,21 @@ const newUsers = computed<ChartSeries[] | undefined>(
             icon="group"
           />
           <AppStatCard
-            v-for="(value, index) in placeholders"
-            :key="index"
-            :label="`${Translator.tl('label')} ${index + 1}`"
-            :value="value"
-            icon="analytics"
+            :label="Translator.tl('hours_this_month')"
+            :value="stats?.hoursThisMonth"
+            :formatter="hours"
+            icon="schedule"
+          />
+          <AppStatCard
+            :label="Translator.tl('sessions_this_month')"
+            :value="stats?.sessionsThisMonth"
+            icon="sports_esports"
+          />
+          <AppStatCard
+            :label="Translator.tl('current_world_size')"
+            :value="stats?.worldSize"
+            :formatter="Formatter.bytes"
+            icon="public"
           />
         </section>
         <AppChart
