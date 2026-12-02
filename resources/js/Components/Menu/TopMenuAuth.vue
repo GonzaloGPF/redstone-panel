@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import { MenuItem } from 'primevue/menuitem'
 import AppAvatar from '@/Components/Core/AppAvatar.vue'
 import AppButton from '@/Components/Core/AppButton.vue'
@@ -8,6 +8,7 @@ import useAuth from '@/composables/useAuth'
 import { Translator } from '@/objects/Translator'
 
 const { isLogged, isAdmin, user } = useAuth()
+const page = usePage()
 
 const personalItems = computed<MenuItem[]>(() => [
   {
@@ -55,6 +56,7 @@ const unloggedMenu = computed<MenuItem[]>(() => [
   {
     label: Translator.actionTitle('register'),
     command: () => router.visit(route('register')),
+    visible: page.props.canRegister,
   },
 ])
 

@@ -20,6 +20,8 @@ export type PageProps<
 > = T & {
   /** The name of the app, `APP_NAME` of the .env file */
   appName: string
+  /** Whether anybody can create an account (REGISTRATION_ENABLED) */
+  canRegister: boolean
   auth: {
     user: User
   }

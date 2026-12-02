@@ -268,39 +268,26 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [ ] World backups, restore and switch
 - [ ] In-game messages
 - [ ] Audit log
-- [ ] Deployment to the VPS (see [Deployment](#deployment))
+- [ ] Deployment to the VPS (see [Deployment](#deployment)) and a domain for it
 
 ## Deployment
 
-The panel lives in the same VPS as the Bedrock server and runs as its user (`minecraft`), so it reads the worlds and `server.properties` directly, with no SSH. With CloudPanel that is a PHP site whose user is `minecraft`:
+The panel lives in the same VPS as the Bedrock server and runs as its user (`minecraft`), so it reads the worlds, the log and `server.properties` directly, with no SSH. The VPS uses [CloudPanel](https://www.cloudpanel.io), where that is the PHP site `mine.zalospace.com`, whose user is `minecraft`:
 
 ```
 /home/minecraft/
-├── htdocs/<domain>/        RedstonePanel (the document root is public/)
-├── bedrock-server/         The server: it stays where it is, outside the app
-├── bedrock-server.bak/     The previous installation, kept by every upgrade
-└── backups/
+├── htdocs/mine.zalospace.com/   RedstonePanel (the root of the site is public/)
+├── bedrock-server/              The server: it stays where it is, outside the app
+├── bedrock-server.bak/          The previous installation, kept by every upgrade
+├── backups/                     The backups of the worlds (minecraft_backup.sh)
+└── logs/bedrock.log             The output of the server
 ```
 
-The server and its backups never go inside the app: a deploy must not touch them, and the server keeps running whatever happens to the panel. The app only knows where they are (`.env`):
+The server and its backups never go inside the app: a deploy must not touch them, and the server keeps running whatever happens to the panel. The upgrade replaces the old `minecraft-upgrade.sh`, so no script is carried into the app either: its steps are `BedrockUpgradeService`, tested.
 
-```dotenv
-MINECRAFT_DRIVER=bedrock
-MINECRAFT_HOST=mine.zalospace.com   # Only the address shown to the users of the panel
-MINECRAFT_SERVER_PATH=/home/minecraft/bedrock-server
-MINECRAFT_SERVICE=bedrock           # /etc/systemd/system/bedrock.service
-MINECRAFT_LOG_PATH=/home/minecraft/logs/bedrock.log
-MINECRAFT_LOG_TIMEZONE=Europe/Madrid   # The time of the lines of the log
-MINECRAFT_BACKUPS_PATH=/home/minecraft/backups
-```
+### The server
 
-The upgrade replaces the old `minecraft-upgrade.sh`, so no script is carried into the app: its steps are `BedrockUpgradeService`, tested. The only privileged commands are stopping and starting the service, which the user of the panel runs with `sudo` and no password (`sudo -l -U minecraft` has to list them):
-
-```
-minecraft ALL=(root) NOPASSWD: /usr/bin/systemctl start bedrock, /usr/bin/systemctl stop bedrock
-```
-
-The players and the full version come from the output of the server, which the service appends to a file of the user (the journal is not readable by `minecraft`, and it keeps a few days only). In `/etc/systemd/system/bedrock.service`:
+The service writes the output of the server to a file of its user (the journal is not readable by `minecraft`, and it keeps a few days only), and the user can stop and start it without a password. In `/etc/systemd/system/bedrock.service`:
 
 ```ini
 [Service]
@@ -309,9 +296,71 @@ StandardOutput=append:/home/minecraft/logs/bedrock.log
 StandardError=inherit
 ```
 
-Then `systemctl daemon-reload` and `systemctl restart bedrock`. The panel takes the rotations of the file (`logrotate` with `copytruncate`, for example) into account.
+`sudo -l -U minecraft` has to list `/usr/bin/systemctl start bedrock, /usr/bin/systemctl stop bedrock` with `NOPASSWD`. Since Bedrock 1.26, `server.properties` needs `transport=nethernet`.
 
-Upgrades run in the queue and the log is read by the scheduler, so the VPS needs, as `minecraft`, a queue worker (a systemd service, for example) running `php artisan queue:work --timeout=900`, and the cron of the scheduler: `* * * * * cd /home/minecraft/htdocs/<domain> && php artisan schedule:run >> /dev/null 2>&1`. `unzip` has to be installed.
+### First install
+
+1. **DNS**: an `A` record of `mine.zalospace.com` to the IP of the VPS. Then, in CloudPanel, the root directory of the site is `mine.zalospace.com/public`, its PHP version 8.4, a MySQL database for it, and a Let's Encrypt certificate.
+2. **The code**, as `minecraft`, in the folder of the site (it has to be empty):
+
+   ```bash
+   cd ~/htdocs/mine.zalospace.com
+   git clone https://github.com/GonzaloGPF/redstone-panel.git .
+   cp .env.example .env    # then edit it, see below
+   composer deploy         # dependencies, build, migrations, caches
+   php artisan key:generate
+   php artisan storage:link
+   php artisan optimize
+   php artisan user:create --admin
+   ```
+
+3. **The `.env`** of production differs from `.env.example` in:
+
+   ```dotenv
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://mine.zalospace.com
+   APP_LOCALE=es
+   REGISTRATION_ENABLED=false          # The accounts are made with php artisan user:create
+   DB_HOST=127.0.0.1                   # And the database of CloudPanel
+   MINECRAFT_DRIVER=bedrock
+   MINECRAFT_HOST=mine.zalospace.com   # Only the address shown to the users
+   ```
+
+4. **Background processes**: the scheduler reads the log every minute (a cron job of the site in CloudPanel), and two services, as root, keep the queue worker (the upgrades) and the SSR server running:
+
+   ```
+   * * * * * php8.4 /home/minecraft/htdocs/mine.zalospace.com/artisan schedule:run >> /dev/null 2>&1
+   ```
+
+   ```ini
+   # /etc/systemd/system/redstone-queue.service
+   [Unit]
+   Description=RedstonePanel queue worker
+   After=network.target mysql.service
+
+   [Service]
+   User=minecraft
+   Group=minecraft
+   WorkingDirectory=/home/minecraft/htdocs/mine.zalospace.com
+   ExecStart=/usr/bin/php8.4 artisan queue:work --timeout=900 --tries=1
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   `redstone-ssr.service` is the same with `ExecStart=/usr/bin/php8.4 artisan inertia:start-ssr` and the `PATH` of Node (`Environment=PATH=...`). Then `systemctl daemon-reload && systemctl enable --now redstone-queue redstone-ssr`.
+
+### Deploying a new version
+
+As `minecraft`, in the folder of the site:
+
+```bash
+git pull && composer deploy
+```
+
+`composer deploy` installs the dependencies (without the ones of development), builds the frontend (client and SSR), migrates, caches the configuration and the routes, and restarts the queue worker and the SSR server, which systemd starts again with the new code.
 
 ## Disclaimer
 

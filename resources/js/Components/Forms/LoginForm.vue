@@ -5,8 +5,10 @@ import useForm from '@/composables/useForm.js'
 import { Translator } from '@/objects/Translator'
 import AppForm from '@/Components/Core/AppForm.vue'
 import useAuth from '@/composables/useAuth'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { computed } from 'vue'
+
+const page = usePage()
 
 const { form } = useForm({
   email: '',
@@ -51,7 +53,10 @@ const secondaryButton = computed(() => ({
         autocomplete="current-password"
       />
     </AppForm>
-    <p class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
+    <p
+      v-if="page.props.canRegister"
+      class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400"
+    >
       {{ Translator.tl('no_account') }}
       <Link
         :href="route('register')"

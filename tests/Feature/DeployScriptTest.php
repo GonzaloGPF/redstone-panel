@@ -1,0 +1,34 @@
+<?php
+
+/**
+ * The steps of `composer deploy`, the way a new version reaches the VPS.
+ *
+ * @return list<string>
+ */
+function deploySteps(): array
+{
+    return json_decode((string) file_get_contents(base_path('composer.json')), true)['scripts']['deploy'];
+}
+
+it('deploys without the dependencies of development, builds, migrates and caches', function () {
+    expect(deploySteps())->toContain(
+        '@composer install --no-dev --optimize-autoloader --no-interaction',
+        'yarn build',
+        '@php artisan migrate --force',
+        '@php artisan optimize',
+    );
+});
+
+it('restarts the queue worker and the SSR server, also when the SSR server is not running yet', function () {
+    expect(deploySteps())->toContain('@php artisan queue:restart', '@php artisan inertia:stop-ssr --graceful')
+        ->and(array_search('@php artisan optimize', deploySteps(), true))->toBeLessThan(array_search('@php artisan queue:restart', deploySteps(), true));
+});
+
+it('runs only commands that exist', function () {
+    $commands = array_keys(Artisan::all());
+
+    collect(deploySteps())
+        ->filter(fn (string $step) => str_starts_with($step, '@php artisan '))
+        ->map(fn (string $step) => explode(' ', $step)[2])
+        ->each(fn (string $command) => expect($commands)->toContain($command));
+});

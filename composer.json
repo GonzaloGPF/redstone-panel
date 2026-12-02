@@ -58,6 +58,15 @@
       "@php artisan ide-helper:meta"
     ],
     "analyse": "phpstan analyse --memory-limit=1G --no-progress",
+    "deploy": [
+      "@composer install --no-dev --optimize-autoloader --no-interaction",
+      "yarn install --frozen-lockfile",
+      "yarn build",
+      "@php artisan migrate --force",
+      "@php artisan optimize",
+      "@php artisan queue:restart",
+      "@php artisan inertia:stop-ssr --graceful"
+    ],
     "setup": [
       "@php artisan key:generate --ansi",
       "@php artisan storage:link --force --ansi",

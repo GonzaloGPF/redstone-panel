@@ -37,6 +37,18 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Registration
+    |--------------------------------------------------------------------------
+    |
+    | Whether anybody can create an account. The panel is for a private server: in production the accounts are
+    | created with `php artisan user:create`, and the registration is closed.
+    |
+    */
+
+    'registration' => (bool) env('REGISTRATION_ENABLED', false),
+
     'guards' => [
         'web' => [
             'driver' => 'session',
