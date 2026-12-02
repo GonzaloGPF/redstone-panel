@@ -50,6 +50,7 @@ return [
     'new_users_per_month' => 'Nuevos usuarios por mes',
     'last_12_months' => 'Últimos 12 meses',
     'home' => 'Inicio',
+    'about' => 'Acerca de',
     'tagline' => 'Tu servidor privado de Minecraft Bedrock, bajo control: estado, jugadores, actualizaciones y mundos.',
     'server_status' => 'Estado del servidor',
     'online' => 'En línea',
@@ -134,4 +135,8 @@ return [
     'backup_started' => 'Copia de seguridad iniciada. El servidor sigue en marcha mientras se hace.',
     'no_current_world' => 'No se sabe qué mundo juega el servidor (level-name de server.properties).',
     'backup_now' => 'Hacer copia ahora',
+    'editions' => [
+        'bedrock' => 'Bedrock Edition',
+        'java' => 'Java Edition',
+    ],
 ];

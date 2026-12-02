@@ -42,6 +42,7 @@ it('is online when the service runs and its log says it has started', function (
 
     expect($this->bedrock->status())->toMatchArray([
         'online' => true,
+        'edition' => 'bedrock',
         'address' => 'mine.zalospace.com:19132',
         'motd' => 'GuadalCraft',
         'version' => '1.26.66.1',

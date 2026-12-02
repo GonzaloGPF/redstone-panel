@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
 });
 
-test('everybody sees the status of the server, with its players, version, start and world', function () {
+test('everybody sees the status of the server, with its edition, players, version, start and world', function () {
     $page = visit(route('dashboard.show', absolute: false));
 
     expect(serverCardState($page))->toBe('online')
@@ -36,6 +36,7 @@ test('everybody sees the status of the server, with its players, version, start 
         ->and($page->script("document.querySelector('[data-server-status] .logo-mark')?.dataset.state"))->toBe('online');
 
     $page->assertSee('Online')
+        ->assertSeeIn('[data-server-edition]', 'Bedrock Edition')
         ->assertSee('RedstonePanel demo')
         ->assertSee('Players')
         ->assertSee('/ 10')
@@ -55,6 +56,7 @@ test('a server that does not answer is shown offline, with the lamp off', functi
         ->and($page->script("document.querySelector('[data-server-status] .logo-mark')?.dataset.state"))->toBe('offline');
 
     $page->assertSee('Offline')
+        ->assertSeeIn('[data-server-edition]', 'Bedrock Edition') // It is still a Bedrock server
         ->assertSee('The server does not answer')
         ->assertNoJavaScriptErrors();
 });

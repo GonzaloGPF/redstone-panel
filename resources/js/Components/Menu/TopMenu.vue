@@ -7,15 +7,16 @@ import AppImage from '@/Components/Core/AppImage.vue'
 import TopMenuAuth from '@/Components/Menu/TopMenuAuth.vue'
 import TopMenuLanguage from '@/Components/Menu/TopMenuLanguage.vue'
 import TopMenuTheme from '@/Components/Menu/TopMenuTheme.vue'
+import { Translator } from '@/objects/Translator'
 
 const items = computed(() => [
   {
-    label: 'Home',
+    label: Translator.tl('home'),
     icon: 'home',
     href: '/',
   },
   {
-    label: 'About',
+    label: Translator.tl('about'),
     icon: 'info',
     href: route('about.show'),
   },

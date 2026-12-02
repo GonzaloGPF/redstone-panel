@@ -73,6 +73,11 @@ const fields = computed(() => {
               :severity="server.online ? 'success' : 'danger'"
               :value="Translator.tl(server.online ? 'online' : 'offline')"
             />
+            <Tag
+              severity="secondary"
+              :value="Translator.tl(`editions.${server.edition}`)"
+              data-server-edition
+            />
             <span
               v-if="server.motd"
               class="truncate text-lg font-semibold"

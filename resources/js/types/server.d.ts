@@ -4,6 +4,8 @@
  */
 export type ServerStatus = {
   online: boolean
+  /** The edition of Minecraft the server is of: the players need the same one */
+  edition: 'bedrock' | 'java'
   address?: string
   motd: string | null
   version: string | null

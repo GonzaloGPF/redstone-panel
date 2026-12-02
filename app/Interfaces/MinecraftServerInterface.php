@@ -9,6 +9,7 @@ namespace App\Interfaces;
  *
  * @phpstan-type ServerStatus array{
  *     online: bool,
+ *     edition: 'bedrock'|'java',
  *     address: string,
  *     motd: ?string,
  *     version: ?string,

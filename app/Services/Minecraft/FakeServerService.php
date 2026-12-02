@@ -28,6 +28,7 @@ class FakeServerService implements MinecraftServerInterface
     {
         return [
             'online' => true,
+            'edition' => 'bedrock', // The demo plays the same server
             'address' => "{$this->host}:{$this->port}",
             'motd' => 'RedstonePanel demo',
             'version' => '1.21.120.4',

@@ -40,11 +40,15 @@ test('a guest chooses a language, the page is translated at once, and it is kept
 
     $page = visit('/');
 
-    $page->assertSee('Enter');
+    $page->assertSee('Enter')
+        ->assertPresent('li[aria-label="Home"]')
+        ->assertPresent('li[aria-label="About"]');
 
     chooseLanguage($page, 'Spanish');
 
-    $page->assertSee('Entrar');
+    $page->assertSee('Entrar')
+        ->assertPresent('li[aria-label="Inicio"]') // The menu too
+        ->assertPresent('li[aria-label="Acerca de"]');
 
     expectPageLanguage($page, 'es');
 

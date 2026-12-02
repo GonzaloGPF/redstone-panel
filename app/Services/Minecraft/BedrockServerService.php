@@ -47,6 +47,7 @@ class BedrockServerService implements MinecraftServerInterface
 
         return [
             'online' => $online,
+            'edition' => 'bedrock',
             'address' => "{$this->host}:{$this->port}",
             'motd' => $properties['server-name'] ?? null,
             'version' => $start['version'],

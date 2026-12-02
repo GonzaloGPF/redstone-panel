@@ -50,6 +50,7 @@ return [
     'new_users_per_month' => 'New users per month',
     'last_12_months' => 'Last 12 months',
     'home' => 'Home',
+    'about' => 'About',
     'tagline' => 'Your private Minecraft Bedrock server, under control: status, players, updates and worlds.',
     'server_status' => 'Server status',
     'online' => 'Online',
@@ -134,4 +135,8 @@ return [
     'backup_started' => 'Backup started. The server keeps running while it is made.',
     'no_current_world' => 'It is not known which world the server plays (level-name of server.properties).',
     'backup_now' => 'Back up now',
+    'editions' => [
+        'bedrock' => 'Bedrock Edition',
+        'java' => 'Java Edition',
+    ],
 ];
