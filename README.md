@@ -13,6 +13,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 - **Public home page**: anybody sees what is not sensitive: whether the server is up, how many have played and are playing, the version and the latest one, the settings of the game, and the worlds (the current one marked). The users of the panel also see who the players are and how long they have played. Everything is deferred and polled.
 - **Dashboard** (private): the status and, for the admins, a message to the players, the upgrade of the server, the numbers of this month (hours played, games, size of the current world), the hours each player played in each of the last 30 days and the worlds; at the end, the backups of the worlds.
 - **Switch worlds and restore backups** (admins): a queued job stops the server, changes `level-name` (or puts the world of the backup in place, keeping the one it replaces in `bedrock-server.world.bak`), starts it and waits for it to answer; if it does not, everything is put back. Only one upgrade, switch or restore runs at a time, and each one is logged and shown while it runs.
+- **Daily backups**: every day at 04:00 the panel backs up the world the server plays (the others do not change), and keeps the last 3 of each world. While the server plays, it holds its saves (`save hold`), asks until they are ready (`save query`) and copies each file cut to the length the server tells, as Bedrock asks for a consistent backup; then it saves again (`save resume`). The admins can also back up now from the dashboard.
 - **Messages to the players** (admins): a line written from the dashboard reaches the chat of everybody connected (`say`), through the console of the server: handy to warn them before stopping it.
 - **Activity chart**: the hours played in each of the last 12 months, by player for the users of the panel and all together for everybody else.
 - **Players**: the log of the server is read every minute (only the new lines, surviving rotations) and every connection becomes a session: who has played, who is online and for how long. Players are known by their xuid, so a new gamertag is the same player. The log also gives the full version of the server (the ping only tells three parts).
@@ -21,7 +22,6 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 
 **Planned**
 
-- **Consistent backups**: `save hold` / `save query` / `save resume` through the console, from the panel.
 - **Audit log**: who did what, and when.
 
 **Already in place (from my [Laravel + Inertia SSR + PrimeVue template](https://github.com/GonzaloGPF/laravel-inertia-ssr-primevue))**
@@ -268,8 +268,8 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [x] Latest version check and upgrade job with live log
 - [x] Players who have played, from the log of the server, and the backups
 - [x] Activity chart: hours played per month, by player
-- [ ] World backups, restore and switch
-- [ ] In-game messages
+- [x] World backups, restore and switch
+- [x] In-game messages
 - [ ] Audit log
 - [x] Deployment to the VPS, with automatic deploys from GitHub Actions (see [Deployment](#deployment))
 
@@ -282,11 +282,11 @@ The panel lives in the same VPS as the Bedrock server and runs as its user (`min
 ├── htdocs/mine.zalospace.com/   RedstonePanel (the root of the site is public/)
 ├── bedrock-server/              The server: it stays where it is, outside the app
 ├── bedrock-server.bak/          The previous installation, kept by every upgrade
-├── backups/                     The backups of the worlds (minecraft_backup.sh)
+├── backups/                     The backups of the worlds, made by the panel
 └── logs/bedrock.log             The output of the server
 ```
 
-The server and its backups never go inside the app: a deploy must not touch them, and the server keeps running whatever happens to the panel. The upgrade replaces the old `minecraft-upgrade.sh`, so no script is carried into the app either: its steps are `BedrockUpgradeService`, tested.
+The server and its backups never go inside the app: a deploy must not touch them, and the server keeps running whatever happens to the panel. The upgrade replaces the old `minecraft-upgrade.sh`, and the daily backup the old `minecraft_backup.sh` (and its cron in CloudPanel, which has to be removed), so no script is carried into the app either: their steps are `BedrockUpgradeService` and `BedrockOperationService`, tested. The backups of the old script have the whole path of the world inside, and the ones of the panel only its folder: both can be restored.
 
 ### The server
 

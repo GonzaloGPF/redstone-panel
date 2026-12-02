@@ -47,7 +47,7 @@ it('gives everybody the backups of the server, deferred on their own', function 
             ->missing('backups')
             ->loadDeferredProps('backups', fn (Assert $reload) => $reload
                 ->has('backups', 3)
-                ->has('backups.0', fn (Assert $backup) => $backup->hasAll(['name', 'size', 'createdAt']))
+                ->has('backups.0', fn (Assert $backup) => $backup->hasAll(['name', 'world', 'size', 'createdAt']))
                 ->missing('server')));
 })->with([Roles::ADMIN, Roles::USER]);
 

@@ -3,18 +3,21 @@
 namespace App\Services;
 
 use App\Enums\ServerOperationTypes;
+use App\Interfaces\MinecraftServerInterface;
 use App\Jobs\RunServerOperation;
 use App\Models\ServerOperation;
 use App\Models\ServerUpgrade;
 
 /**
- * Whether the world of the server can be switched or a backup restored right now, and the start of those
- * operations, which the queue runs (see BedrockOperationService). The last one is shown in the dashboard.
+ * Whether the world of the server can be switched, a backup restored or the world backed up right now, and the
+ * start of those operations, which the queue runs (see BedrockOperationService). The last one is shown in the dashboard.
  *
  * @phpstan-type OperationSummary array{id: string, type: string, target: string, status: string, startedAt: ?string, finishedAt: ?string, log: list<array{at: string, message: string}>}
  */
 class ServerOperationService
 {
+    public function __construct(private readonly MinecraftServerInterface $server) {}
+
     /**
      * Why the server cannot be touched now, translated, or null when it can: the demo server cannot, and only one
      * upgrade or operation is on the way at a time.
@@ -30,6 +33,22 @@ class ServerOperationService
         }
 
         return null;
+    }
+
+    /**
+     * Why the world the server plays cannot be backed up now, translated, or null when it can.
+     */
+    public function reasonNotToBackup(): ?string
+    {
+        return $this->reasonNotToOperate() ?? ($this->server->settings()['levelName'] ? null : tl('no_current_world'));
+    }
+
+    /**
+     * Sends a backup of the world the server plays now to the queue.
+     */
+    public function backup(): ServerOperation
+    {
+        return $this->start(ServerOperationTypes::BACKUP, (string) $this->server->settings()['levelName']);
     }
 
     /**

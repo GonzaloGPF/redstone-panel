@@ -57,6 +57,33 @@ it('lets an admin restore a backup, in the queue', function () {
     Queue::assertPushed(RunServerOperation::class);
 });
 
+it('lets an admin back up the world the server plays now, in the queue', function () {
+    $this->signIn();
+
+    $this->post(route('server-backups.store'))->assertRedirect();
+
+    $operation = ServerOperation::query()->sole();
+
+    expect($operation->type)->toBe(ServerOperationTypes::BACKUP)
+        ->and($operation->target)->toBe('Bedrock level')
+        ->and(session('flash_message_data'))->toBe(['message' => tl('backup_started'), 'type' => 'success']);
+
+    Queue::assertPushed(RunServerOperation::class);
+});
+
+it('backs up the world the server plays every day, unless something else is on the way', function () {
+    $this->artisan('minecraft:backup')->assertSuccessful();
+
+    expect(ServerOperation::query()->sole()->only('type', 'target'))->toBe(['type' => ServerOperationTypes::BACKUP, 'target' => 'Bedrock level']);
+
+    ServerUpgrade::factory()->running()->create();
+
+    $this->artisan('minecraft:backup')->expectsOutputToContain(tl('operation_in_progress'))->assertFailed();
+
+    expect(ServerOperation::query()->count())->toBe(1);
+    Queue::assertPushed(RunServerOperation::class, 1);
+});
+
 it('only restores the backups of the server', function () {
     $this->signIn();
 
@@ -135,6 +162,7 @@ it('does not let anybody else touch the server', function () {
     $this->put(route('server-world.update'), ['folder' => 'Creative island'])->assertForbidden();
     $this->post(route('server-restores.store'), ['backup' => $this->server->backups()[0]['name']])->assertForbidden();
     $this->post(route('server-messages.store'), ['message' => 'Hello'])->assertForbidden();
+    $this->post(route('server-backups.store'))->assertForbidden();
 
     expect(ServerOperation::query()->count())->toBe(0)
         ->and($this->server->said)->toBe([]);

@@ -8,6 +8,7 @@ use FilesystemIterator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -109,7 +110,8 @@ class BedrockServerService implements MinecraftServerInterface
     }
 
     /**
-     * The compressed files of the folder of backups (the backup script keeps the last three).
+     * The compressed files of the folder of backups, with the world they are of: their name starts with the slug of
+     * its folder (guadalcraft-backup-Dec-02-26.tar.gz), and it is the name of the folder when the world is here.
      *
      * @return list<Backup>
      */
@@ -119,11 +121,17 @@ class BedrockServerService implements MinecraftServerInterface
             return [];
         }
 
+        $worldsPath = "{$this->serverPath}/worlds";
+        $folders = collect(File::isDirectory($worldsPath) ? File::directories($worldsPath) : [])
+            ->map(fn (string $path) => basename($path))
+            ->keyBy(fn (string $folder) => Str::slug($folder));
+
         return array_values(collect(File::files($this->backupsPath))
             ->filter(fn ($file) => preg_match('/\.(tar\.gz|tgz|zip)$/', $file->getFilename()) === 1)
             ->sortByDesc(fn ($file) => $file->getMTime())
             ->map(fn ($file) => [
                 'name' => $file->getFilename(),
+                'world' => $folders->get($prefix = Str::before($file->getFilename(), '-backup-'), $prefix),
                 'size' => (int) $file->getSize(),
                 'createdAt' => Carbon::createFromTimestamp($file->getMTime())->toIso8601String(),
             ])
@@ -131,13 +139,21 @@ class BedrockServerService implements MinecraftServerInterface
     }
 
     /**
-     * Writes "say <message>" in the console of the server: the FIFO that systemd gives it as its standard input
-     * (bedrock.socket, see the README). The message is a single line, so nothing else gets to the console.
-     * The FIFO is opened for reading and writing, so it never blocks, whether the server reads it or not.
+     * Writes "say <message>" in the console of the server, for the chat of the players.
      */
     public function say(string $message): void
     {
-        $line = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $message));
+        $this->command("say $message");
+    }
+
+    /**
+     * Writes a command in the console of the server: the FIFO that systemd gives it as its standard input
+     * (bedrock.socket, see the README). It is a single line, so nothing else gets to the console.
+     * The FIFO is opened for reading and writing, so it never blocks, whether the server reads it or not.
+     */
+    public function command(string $command): void
+    {
+        $line = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $command));
 
         if ($line === '') {
             return;
@@ -149,7 +165,7 @@ class BedrockServerService implements MinecraftServerInterface
 
         $console = @fopen($this->consolePath, 'r+');
 
-        if ($console === false || fwrite($console, "say $line\n") === false) {
+        if ($console === false || fwrite($console, "$line\n") === false) {
             throw new RuntimeException("The console of the server cannot be written: {$this->consolePath}");
         }
 

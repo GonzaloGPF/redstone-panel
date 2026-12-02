@@ -29,6 +29,7 @@ return [
     ],
     'server_operation_types' => [
         'switch_world' => 'Cambio de mundo',
+        'backup' => 'Copia de seguridad',
         'restore_backup' => 'Restauración de copia',
     ],
 ];

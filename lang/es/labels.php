@@ -126,9 +126,12 @@ return [
     'message_sent' => 'Mensaje enviado a los jugadores.',
     'play_this_world' => 'Jugar este mundo',
     'switch_world_confirm' => 'El servidor se parará unos segundos para cambiar al mundo :world. Los jugadores conectados se desconectarán. El mundo actual no se borra.',
-    'restore_confirm' => 'El servidor se parará unos segundos para restaurar la copia del :date. Su mundo reemplaza al que tiene el mismo nombre y pasa a ser el actual. Los jugadores conectados se desconectarán. El mundo reemplazado se guarda en bedrock-server.world.bak hasta la siguiente restauración.',
+    'restore_confirm' => 'El servidor se parará unos segundos para restaurar la copia de :world del :date. Su mundo reemplaza al que tiene el mismo nombre y pasa a ser el actual. Los jugadores conectados se desconectarán. El mundo reemplazado se guarda en bedrock-server.world.bak hasta la siguiente restauración.',
     'last_operation' => 'Última operación',
     'operation_log' => 'Qué ha hecho',
     'message_to_players' => 'Mensaje a los jugadores',
     'message_to_players_help' => 'Aparece en el chat de todos los jugadores conectados, como [Server].',
+    'backup_started' => 'Copia de seguridad iniciada. El servidor sigue en marcha mientras se hace.',
+    'no_current_world' => 'No se sabe qué mundo juega el servidor (level-name de server.properties).',
+    'backup_now' => 'Hacer copia ahora',
 ];

@@ -72,7 +72,8 @@ class FakeServerService implements MinecraftServerInterface
     public function backups(): array
     {
         return array_map(fn (int $days) => [
-            'name' => 'guadalcraft-backup-'.now()->subDays($days)->format('M-d-y').'.tar.gz',
+            'name' => 'bedrock-level-backup-'.now()->subDays($days)->format('M-d-y').'.tar.gz',
+            'world' => 'Bedrock level',
             'size' => 45_000_000 - $days * 150_000,
             'createdAt' => now()->subDays($days)->setTime(4, 0)->toIso8601String(),
         ], [0, 1, 2]);
@@ -82,4 +83,9 @@ class FakeServerService implements MinecraftServerInterface
      * Nobody plays in the demo server: nobody reads it.
      */
     public function say(string $message): void {}
+
+    /**
+     * The demo server has no console.
+     */
+    public function command(string $command): void {}
 }

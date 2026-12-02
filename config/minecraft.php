@@ -88,6 +88,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Daily backup
+    |--------------------------------------------------------------------------
+    |
+    | The world the server plays is backed up every day at backup_time (the time of the machine, log_timezone), and
+    | the last backups_kept backups of each world are kept. The rest of the worlds do not change: their last backups
+    | stay.
+    |
+    */
+
+    'backup_time' => env('MINECRAFT_BACKUP_TIME', '04:00'),
+
+    'backups_kept' => (int) env('MINECRAFT_BACKUPS_KEPT', 3),
+
+    /*
+    |--------------------------------------------------------------------------
     | Releases
     |--------------------------------------------------------------------------
     |

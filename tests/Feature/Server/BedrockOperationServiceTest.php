@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ServerOperationTypes;
 use App\Enums\UpgradeStatuses;
 use App\Models\ServerOperation;
 use App\Services\Minecraft\BedrockOperationService;
@@ -27,6 +28,47 @@ function fakeOperationCommands(bool $startFails = false): void
     ]);
 }
 
+/**
+ * Fakes the compression of a backup: the archive has what the folder to compress had then, file by file.
+ */
+function fakeCompression(): void
+{
+    test()->compressed = null;
+
+    Process::fake([
+        "'tar' '-czf'*" => function (PendingProcess $process) {
+            [, , $archive, , $source, $folder] = $process->command;
+            test()->compressed = collect(File::allFiles("$source/$folder"))
+                ->mapWithKeys(fn ($file) => [$file->getRelativePathname() => $file->getContents()])
+                ->sortKeys()
+                ->all();
+            File::put($archive, 'the archive of '.$folder);
+
+            return Process::result();
+        },
+    ]);
+}
+
+/**
+ * The console of the server answers save query in its log, as Bedrock does: the first time the save is not ready
+ * yet, and then it lists the files to copy, with their length.
+ */
+function fakeConsole(string $files): object
+{
+    $server = fakeServer(['online' => true]);
+    $queries = 0;
+
+    $server->console = function (string $command) use (&$queries, $files) {
+        if ($command === 'save query') {
+            File::append(config('minecraft.log_path'), ++$queries === 1
+                ? "[2026-12-02 04:00:00:001 INFO] A previous save has not been completed.\n"
+                : "[2026-12-02 04:00:01:001 INFO] Data saved. Files are now ready to be copied.\n$files\n");
+        }
+    };
+
+    return $server;
+}
+
 function serverProperties(): string
 {
     return File::get(test()->server.'/server.properties');
@@ -49,6 +91,8 @@ beforeEach(function () {
         'minecraft.backups_path' => $this->backups,
         'minecraft.service' => 'bedrock',
         'minecraft.upgrade_wait' => 9,
+        'minecraft.log_path' => "{$this->base}/bedrock.log",
+        'minecraft.backups_kept' => 3,
     ]);
 
     Sleep::fake();
@@ -140,4 +184,76 @@ it('does not stop the server for a backup without a world', function () {
     expect($operation->status)->toBe(UpgradeStatuses::FAILED)
         ->and(array_column($operation->log, 'message'))->toContain('Error: The backup has no world in it (no level.dat)');
     expectSystemctl('stop', 0);
+});
+
+it('backs up the world the server plays, holding its saves and cutting each file to the length the server says', function () {
+    File::ensureDirectoryExists("{$this->server}/worlds/GuadalCraft/db");
+    File::put("{$this->server}/worlds/GuadalCraft/db/000005.ldb", 'saved, and written after');
+    File::put("{$this->server}/worlds/GuadalCraft/db/000009.ldb", 'a file the save does not have');
+    File::put("{$this->base}/bedrock.log", "[2026-12-02 03:00:00:000 INFO] Server started.\n");
+    fakeCompression();
+    $server = fakeConsole('GuadalCraft/db/000005.ldb:5, GuadalCraft/level.dat:9');
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::BACKUP, 'target' => 'GuadalCraft']);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    $name = 'guadalcraft-backup-'.now()->format('M-d-y').'.tar.gz';
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        ->and($server->commands)->toBe(['save hold', 'save query', 'save query', 'save resume'])
+        ->and($this->compressed)->toBe(['db/000005.ldb' => 'saved', 'level.dat' => 'our world'])
+        ->and(File::get("{$this->backups}/$name"))->toBe('the archive of GuadalCraft')
+        ->and(File::exists("{$this->base}/bedrock-server.backup"))->toBeFalse();
+
+    expectSystemctl('stop', 0);
+});
+
+it('keeps the last backups of the world, and the ones of the other worlds', function () {
+    fakeCompression();
+    fakeServer(['online' => false]);
+    foreach (['Nov-28-26' => 4, 'Nov-29-26' => 3, 'Nov-30-26' => 2] as $date => $days) {
+        File::put("{$this->backups}/guadalcraft-backup-$date.tar.gz", 'old');
+        touch("{$this->backups}/guadalcraft-backup-$date.tar.gz", now()->subDays($days)->getTimestamp());
+    }
+    File::put("{$this->backups}/cuboverso-backup-Jan-14-26.tar.gz", 'another world');
+    touch("{$this->backups}/cuboverso-backup-Jan-14-26.tar.gz", now()->subYear()->getTimestamp());
+    touch("{$this->backups}/guadalcraft-backup-Dec-01-26.tar.gz", now()->subDay()->getTimestamp());
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::BACKUP, 'target' => 'GuadalCraft']);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect(collect(File::files($this->backups))->map->getFilename()->all())->toEqualCanonicalizing([
+        'cuboverso-backup-Jan-14-26.tar.gz',
+        'guadalcraft-backup-'.now()->format('M-d-y').'.tar.gz',
+        'guadalcraft-backup-Dec-01-26.tar.gz',
+        'guadalcraft-backup-Nov-30-26.tar.gz',
+    ])
+        ->and($this->compressed)->toBe(['level.dat' => 'our world']); // The server was stopped: the world as it is
+});
+
+it('backs up the world as it is when the server has no console', function () {
+    fakeCompression();
+    $server = fakeServer(['online' => true]);
+    $server->console = fn () => throw new RuntimeException('The console of the server is not there');
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::BACKUP, 'target' => 'GuadalCraft']);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        ->and($this->compressed)->toBe(['level.dat' => 'our world']);
+});
+
+it('lets the server save again when the save never gets ready, without a backup', function () {
+    File::put("{$this->base}/bedrock.log", '');
+    fakeCompression();
+    $server = fakeServer(['online' => true]);
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::BACKUP, 'target' => 'GuadalCraft']);
+    $before = File::files($this->backups);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::FAILED)
+        ->and(last($server->commands))->toBe('save resume')
+        ->and(File::files($this->backups))->toHaveCount(count($before))
+        ->and($this->compressed)->toBeNull();
 });

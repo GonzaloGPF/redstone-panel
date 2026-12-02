@@ -235,6 +235,21 @@ function fakeServer(array $status = []): MinecraftServerInterface
         {
             $this->said[] = $message;
         }
+
+        /** @var list<string> */
+        public array $commands = [];
+
+        /** What the console does with each command, as answering in the log */
+        public ?Closure $console = null;
+
+        public function command(string $command): void
+        {
+            $this->commands[] = $command;
+
+            if ($this->console) {
+                ($this->console)($command);
+            }
+        }
     };
 
     app()->instance(MinecraftServerInterface::class, $server);

@@ -126,9 +126,12 @@ return [
     'message_sent' => 'Message sent to the players.',
     'play_this_world' => 'Play this world',
     'switch_world_confirm' => 'The server will stop for a few seconds to switch to the world :world. The players connected will be disconnected. The current world is not deleted.',
-    'restore_confirm' => 'The server will stop for a few seconds to restore the backup of :date. Its world replaces the one with the same name and becomes the current one. The players connected will be disconnected. The replaced world is kept in bedrock-server.world.bak until the next restore.',
+    'restore_confirm' => 'The server will stop for a few seconds to restore the backup of :world of :date. Its world replaces the one with the same name and becomes the current one. The players connected will be disconnected. The replaced world is kept in bedrock-server.world.bak until the next restore.',
     'last_operation' => 'Last operation',
     'operation_log' => 'What it did',
     'message_to_players' => 'Message to the players',
     'message_to_players_help' => 'It shows up in the chat of every player connected, as [Server].',
+    'backup_started' => 'Backup started. The server keeps running while it is made.',
+    'no_current_world' => 'It is not known which world the server plays (level-name of server.properties).',
+    'backup_now' => 'Back up now',
 ];

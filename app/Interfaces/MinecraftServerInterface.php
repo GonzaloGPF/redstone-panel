@@ -20,7 +20,7 @@ namespace App\Interfaces;
  *     checkedAt: string,
  * }
  * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
- * @phpstan-type Backup array{name: string, size: int, createdAt: string}
+ * @phpstan-type Backup array{name: string, world: string, size: int, createdAt: string}
  * @phpstan-type GameSettings array{levelName: ?string, gameMode: ?string, difficulty: ?string, maxPlayers: ?int, allowCheats: ?bool, viewDistance: ?int}
  */
 interface MinecraftServerInterface
@@ -58,4 +58,10 @@ interface MinecraftServerInterface
      * the server cannot be told (it has no console).
      */
     public function say(string $message): void;
+
+    /**
+     * Runs a command in the console of the server (as save hold), in a single line. Its answer, if any, is in the
+     * log of the server. It throws when the server has no console.
+     */
+    public function command(string $command): void;
 }

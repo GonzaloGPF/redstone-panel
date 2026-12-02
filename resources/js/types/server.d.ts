@@ -36,6 +36,8 @@ export type GameSettings = {
 
 export type Backup = {
   name: string
+  /** The folder of the world, when it is in the server, or the start of the name of the backup */
+  world: string
   /** In bytes */
   size: number
   createdAt: string
@@ -98,13 +100,13 @@ export type DailyActivity = {
   players: { name: string | null; hours: number[] }[]
 }
 
-export type ServerOperationType = 'switch_world' | 'restore_backup'
+export type ServerOperationType = 'switch_world' | 'restore_backup' | 'backup'
 
 /** The last switch of world or restore of a backup, with its log: in the dashboard, for the admins */
 export type ServerOperation = {
   id: string
   type: ServerOperationType
-  /** The folder of the world, or the name of the backup */
+  /** The folder of the world (switch, backup), or the name of the backup (restore) */
   target: string
   status: UpgradeStatus
   startedAt: string | null

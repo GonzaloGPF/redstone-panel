@@ -29,6 +29,7 @@ return [
     ],
     'server_operation_types' => [
         'switch_world' => 'World switch',
+        'backup' => 'Backup',
         'restore_backup' => 'Backup restore',
     ],
 ];

@@ -388,6 +388,8 @@ test('an admin writes to the players, and can switch to the other world and rest
         ->assertCount('[data-world][data-current="false"] [data-switch-world] button', 1)
         ->assertCount('[data-world][data-current="true"] [data-switch-world] button', 0)
         ->assertCount('[data-backup] [data-restore-backup] button', 3)
+        ->assertSeeIn('[data-backup]:first-child [data-backup-world]', 'Bedrock level')
+        ->assertPresent('[data-backup-now] button')
         ->type('message', 'The server stops in 5 minutes')
         ->click('[data-send-message] button')
         ->assertSee('Message sent to the players.')
@@ -408,5 +410,6 @@ test('the rest of the users do not get what manages the server', function () {
         ->assertMissing('[data-server-message]')
         ->assertMissing('[data-server-worlds]')
         ->assertMissing('[data-restore-backup]')
+        ->assertMissing('[data-backup-now]')
         ->assertNoJavaScriptErrors();
 });
