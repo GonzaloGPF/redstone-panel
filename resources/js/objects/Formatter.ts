@@ -92,6 +92,15 @@ export const Formatter = {
     return Time.format(value, humanize, dateFormat) ?? '-'
   },
 
+  /** A day of the calendar (2026-12-02), as the language of the user names it: 2 Dec */
+  day: (value?: InputValue, format?: string): string => {
+    if (!value) {
+      return '-'
+    }
+
+    return Time.formatDay(value, format) ?? '-'
+  },
+
   month: (value?: InputValue, format?: string): string => {
     if (!value) {
       return '-'

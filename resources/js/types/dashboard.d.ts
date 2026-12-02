@@ -6,9 +6,3 @@ export type DashboardStats = {
   /** In bytes: null when the server is not installed in this machine */
   worldSize: number | null
 }
-
-/** The users created in a month, given as Y-m */
-export type MonthlyTotal = {
-  month: string
-  total: number
-}

@@ -115,4 +115,6 @@ return [
     'hours_this_month' => 'Hours played this month',
     'sessions_this_month' => 'Games this month',
     'current_world_size' => 'Size of the current world',
+    'hours_played_per_day' => 'Hours played per day',
+    'last_30_days' => 'Last 30 days',
 ];

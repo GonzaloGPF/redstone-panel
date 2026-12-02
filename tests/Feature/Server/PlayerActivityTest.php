@@ -90,3 +90,22 @@ it('gives the activity to the home page in its own deferred group, by player onl
                 ->where('activity.players.0.name', $logged ? 'Steve42' : null)
                 ->missing('server')));
 })->with(['a guest' => false, 'a user' => true]);
+
+it('adds up the hours played in each of the last 30 days, by player', function () {
+    played($this->steve, '2026-12-14 20:00:00', 90);
+    played($this->alex, '2026-12-14 21:00:00', 30);
+    played($this->alex, '2026-12-01 21:00:00', 60);
+    played($this->steve, '2026-11-15 20:00:00', 60); // 31 days ago: out
+
+    $activity = app(PlayerActivityService::class)->hoursByDay(byPlayer: true);
+    $hours = collect($activity['players'])->mapWithKeys(fn (array $player) => [$player['name'] => array_combine($activity['days'], $player['hours'])]);
+
+    expect($activity['days'])->toHaveCount(30)
+        ->and($activity['days'][0])->toBe('2026-11-16')
+        ->and($activity['days'][29])->toBe('2026-12-15')
+        ->and(array_column($activity['players'], 'name'))->toBe(['Steve42', 'Alex_Rose'])
+        ->and($hours['Steve42']['2026-12-14'])->toBe(1.5)
+        ->and($hours['Alex_Rose']['2026-12-14'])->toBe(0.5)
+        ->and($hours['Alex_Rose']['2026-12-01'])->toBe(1.0)
+        ->and(array_sum($hours['Steve42']))->toBe(1.5);
+});

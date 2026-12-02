@@ -30,27 +30,4 @@ class DashboardService
             'worldSize' => $this->serverOverview->currentWorld()['size'] ?? null,
         ];
     }
-
-    /**
-     * The users created in each of the last months, the current one included, oldest first.
-     * The months without users are there too, with a total of 0, so a chart gets a point for every month.
-     *
-     * @return list<array{month: string, total: int}> The month as Y-m
-     */
-    public function usersByMonth(int $months = 12): array
-    {
-        $first = now()->startOfMonth()->subMonths($months - 1);
-
-        $totals = User::query()
-            ->where('created_at', '>=', $first)
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, COUNT(*) as total")
-            ->groupBy('month')
-            ->pluck('total', 'month');
-
-        return array_map(function (int $offset) use ($first, $totals) {
-            $month = $first->copy()->addMonths($offset)->format('Y-m');
-
-            return ['month' => $month, 'total' => (int) ($totals[$month] ?? 0)];
-        }, range(0, $months - 1));
-    }
 }

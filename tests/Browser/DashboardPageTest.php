@@ -2,6 +2,7 @@
 
 use App\Enums\Languages;
 use App\Enums\Roles;
+use App\Models\Player;
 use App\Models\PlayerSession;
 use App\Models\User;
 
@@ -59,31 +60,48 @@ function chartPaint($page): array
 }
 
 /**
- * The users of each month, as the chart tells them to a screen reader, from the oldest month to the current one.
+ * The hours of each player in each day, as the chart tells them to a screen reader: "Steve42" => ["2 Dec" => 1.5, ...].
  *
- * @return list<int>
+ * @return array<string, array<string, float>>
  */
-function chartTotals($page): array
+function chartHours($page): array
 {
     $description = (string) $page->script("document.querySelector('.p-chart canvas')?.getAttribute('aria-label') ?? ''");
 
-    preg_match_all('/: (\d+)/', $description, $totals);
+    return collect(array_slice(explode('. ', $description), 1))
+        ->mapWithKeys(function (string $series) {
+            [$name, $values] = explode(' - ', $series, 2);
 
-    return array_map('intval', $totals[1]);
+            return [$name => collect(explode(', ', $values))
+                ->mapWithKeys(function (string $value) {
+                    [$day, $hours] = explode(': ', $value);
+
+                    return [$day => (float) $hours];
+                })
+                ->all()];
+        })
+        ->all();
 }
 
 /**
- * The months of the chart, as it tells them to a screen reader, from the oldest to the current one.
+ * The days of the chart, as it tells them to a screen reader, from the oldest to today.
  *
  * @return list<string>
  */
-function chartMonths($page): array
+function chartDays($page): array
 {
-    $description = (string) $page->script("document.querySelector('.p-chart canvas')?.getAttribute('aria-label') ?? ''");
+    return array_keys(collect(chartHours($page))->first() ?? []);
+}
 
-    preg_match_all('/(\p{L}+ \d{2}): \d+/u', $description, $months);
+/**
+ * A session of the player that started at noon of the given days ago.
+ */
+function playedDaysAgo(string $name, int $daysAgo, int $minutes): void
+{
+    $player = Player::query()->firstOrCreate(['name' => $name], ['xuid' => (string) random_int(1, PHP_INT_MAX)]);
+    $connectedAt = now()->startOfDay()->subDays($daysAgo)->setTime(12, 0);
 
-    return $months[1];
+    PlayerSession::factory()->for($player)->create(['connected_at' => $connectedAt, 'disconnected_at' => $connectedAt->copy()->addMinutes($minutes)]);
 }
 
 /**
@@ -97,7 +115,7 @@ function expectDashboardLoaded($page): void
         $cards = statCards($page);
         $loaded = count($cards) === 4
             && count(array_filter($cards, fn (array $card) => $card['value'] !== null)) === 4
-            && chartPaint($page)['painted'] > 0
+            && (chartPaint($page)['painted'] > 0 || $page->script("(() => { const chart = document.querySelector('[data-chart]'); return !!chart && !chart.querySelector('canvas, .p-skeleton') })()"))
             && $page->script("document.querySelector('[data-server-status]')?.dataset.state") !== 'loading';
 
         if (! $loaded) {
@@ -140,24 +158,36 @@ test('the dashboard has the cards of the users, the hours and games of this mont
         ]);
 });
 
-test('the chart gives the users created in each month of the last year', function () {
-    $month = now()->startOfMonth();
-
-    User::factory(2)->create(['created_at' => $month->copy()->subMonths(2)->addDays(10)]);
-    User::factory()->create(['created_at' => $month->copy()->subMonths(5)->addDays(3)]);
-    User::factory()->create(['created_at' => $month->copy()->subMonths(13)]); // Too old for the chart
-    User::factory()->create(['created_at' => $month->copy()->subMonths(2)])->delete(); // Deleted
+test('the chart gives the hours each player played in each of the last 30 days', function () {
+    playedDaysAgo('Steve42', 2, 90);
+    playedDaysAgo('Alex_Rose', 5, 30);
+    playedDaysAgo('Steve42', 40, 60); // Too old for the chart
 
     $page = visit(route('dashboard.show', absolute: false));
 
     expectDashboardLoaded($page);
 
-    expect(chartTotals($page))->toBe([0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 1]) // Until the current month, with the admin
+    $hours = chartHours($page);
+    $day = fn (int $ago) => now()->subDays($ago)->format('j M');
+
+    expect(array_keys($hours))->toBe(['Steve42', 'Alex_Rose']) // The one who played the most first
+        ->and($hours['Steve42'][$day(2)])->toBe(1.5)
+        ->and(array_sum($hours['Steve42']))->toBe(1.5)
+        ->and($hours['Alex_Rose'][$day(5)])->toBe(0.5)
         ->and(chartPaint($page)['painted'])->toBeGreaterThan(1000);
 
-    $page->assertSee('New users per month')
-        ->assertSee('Last 12 months')
+    $page->assertSee('Hours played per day')
+        ->assertSee('Last 30 days')
         ->assertNoJavaScriptErrors();
+});
+
+test('the chart says there is no data when nobody played in the last 30 days', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->assertNotPresent('.p-chart canvas')
+        ->assertSeeIn('[data-chart]', 'Without data');
 });
 
 test('the numbers of the cards are written as the language of the user writes them', function (Languages $language, string $total) {
@@ -174,41 +204,46 @@ test('the numbers of the cards are written as the language of the user writes th
     'Spanish' => [Languages::ES, '1235'], // Spanish only groups the thousands from the ten thousands
 ]);
 
-test('the months of the chart are the last 12, named in English', function () {
+test('the days of the chart are the last 30, named in English', function () {
+    playedDaysAgo('Steve42', 1, 60);
+
     $page = visit(route('dashboard.show', absolute: false));
 
     expectDashboardLoaded($page);
 
-    $expected = collect(range(11, 0))->map(fn (int $ago) => now()->startOfMonth()->subMonths($ago)->format('M y'))->all();
+    $expected = collect(range(29, 0))->map(fn (int $ago) => now()->subDays($ago)->format('j M'))->all();
 
-    expect(chartMonths($page))->toBe($expected);
+    expect(chartDays($page))->toBe($expected);
 });
 
-test('the months of the chart are named in the language of the user', function () {
+test('the days of the chart are named in the language of the user', function () {
     $this->admin->update(['language' => Languages::ES]);
+    playedDaysAgo('Steve42', 1, 60);
 
     $page = visit(route('dashboard.show', absolute: false));
 
     expectDashboardLoaded($page);
 
-    $names = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    $expected = collect(range(11, 0))->map(function (int $ago) use ($names) {
-        $month = now()->startOfMonth()->subMonths($ago);
+    $names = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+    $expected = collect(range(29, 0))->map(function (int $ago) use ($names) {
+        $day = now()->subDays($ago);
 
-        return $names[$month->month - 1].' '.$month->format('y');
+        return $day->format('j').' '.$names[$day->month - 1];
     })->all();
 
-    expect(chartMonths($page))->toBe($expected);
+    expect(chartDays($page))->toBe($expected);
 });
 
-test('the months of the chart do not change with the time zone of the browser', function (string $timezone) {
+test('the days of the chart do not change with the time zone of the browser', function (string $timezone) {
+    playedDaysAgo('Steve42', 1, 60);
+
     $page = visit(route('dashboard.show', absolute: false))->withTimezone($timezone);
 
     expectDashboardLoaded($page);
 
-    $expected = collect(range(11, 0))->map(fn (int $ago) => now()->startOfMonth()->subMonths($ago)->format('M y'))->all();
+    $expected = collect(range(29, 0))->map(fn (int $ago) => now()->subDays($ago)->format('j M'))->all();
 
-    expect(chartMonths($page))->toBe($expected);
+    expect(chartDays($page))->toBe($expected);
 })->with([
     'behind UTC' => 'America/Los_Angeles',
     'ahead of UTC' => 'Pacific/Auckland',
@@ -278,6 +313,8 @@ test('the cards and the chart are a pulsing skeleton until the statistics arrive
 });
 
 test('the chart is painted with the colors of the dark mode when the system uses it', function () {
+    playedDaysAgo('Steve42', 1, 600);
+
     $light = visit(route('dashboard.show', absolute: false));
     expectDashboardLoaded($light);
 
@@ -292,6 +329,8 @@ test('the chart is painted with the colors of the dark mode when the system uses
 });
 
 test('the chart follows the theme chosen in the application, as the one of the system', function () {
+    playedDaysAgo('Steve42', 1, 600);
+
     $page = visit(route('dashboard.show', absolute: false));
 
     expectDashboardLoaded($page);
@@ -322,8 +361,8 @@ test('the dashboard is translated', function () {
 
     expect(array_column(statCards($page), 'title'))->toBe(['Usuarios totales', 'Horas jugadas este mes', 'Partidas este mes', 'Tamaño del mundo actual']);
 
-    $page->assertSee('Nuevos usuarios por mes')
-        ->assertSee('Últimos 12 meses')
+    $page->assertSee('Horas jugadas por día')
+        ->assertSee('Últimos 30 días')
         ->assertNoJavaScriptErrors();
 });
 

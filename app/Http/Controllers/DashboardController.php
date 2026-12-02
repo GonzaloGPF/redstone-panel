@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\DashboardService;
+use App\Services\PlayerActivityService;
 use App\Services\ServerOverviewService;
 use App\Services\ServerStatusService;
 use Illuminate\Support\Facades\Gate;
@@ -18,7 +19,7 @@ class DashboardController extends Controller
      * The status of the Minecraft server and its backups are for everybody, deferred too; the page polls the status. The admins also get
      * what they need to upgrade the server (versions and last upgrade, with its log), polled with the status.
      */
-    public function show(DashboardService $dashboard, ServerStatusService $serverStatus, ServerOverviewService $serverOverview): Response
+    public function show(DashboardService $dashboard, ServerStatusService $serverStatus, ServerOverviewService $serverOverview, PlayerActivityService $activity): Response
     {
         $server = Inertia::defer(fn () => $serverStatus->current(), 'server');
         $backups = Inertia::defer(fn () => $serverOverview->backups(), 'backups');
@@ -31,7 +32,7 @@ class DashboardController extends Controller
             'server' => $server,
             'backups' => $backups,
             'stats' => Inertia::defer(fn () => $dashboard->stats(), 'stats'),
-            'usersByMonth' => Inertia::defer(fn () => $dashboard->usersByMonth(), 'charts'),
+            'hoursByDay' => Inertia::defer(fn () => $activity->hoursByDay(byPlayer: true), 'charts'),
         ];
 
         if (Gate::allows('upgrade-server')) {

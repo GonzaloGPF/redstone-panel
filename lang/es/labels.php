@@ -115,4 +115,6 @@ return [
     'hours_this_month' => 'Horas jugadas este mes',
     'sessions_this_month' => 'Partidas este mes',
     'current_world_size' => 'Tamaño del mundo actual',
+    'hours_played_per_day' => 'Horas jugadas por día',
+    'last_30_days' => 'Últimos 30 días',
 ];

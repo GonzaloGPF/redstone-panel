@@ -11,7 +11,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 **The server**
 
 - **Public home page**: anybody sees what is not sensitive: whether the server is up, how many have played and are playing, the version and the latest one, the settings of the game, and the worlds (the current one marked). The users of the panel also see who the players are and how long they have played. Everything is deferred and polled.
-- **Dashboard** (private): the status, the backups of the worlds and, for the admins, the upgrade of the server and the numbers of this month (hours played, games, size of the current world).
+- **Dashboard** (private): the status and, for the admins, the upgrade of the server, the numbers of this month (hours played, games, size of the current world) and the hours each player played in each of the last 30 days; at the end, the backups of the worlds.
 - **Activity chart**: the hours played in each of the last 12 months, by player for the users of the panel and all together for everybody else.
 - **Players**: the log of the server is read every minute (only the new lines, surviving rotations) and every connection becomes a session: who has played, who is online and for how long. Players are known by their xuid, so a new gamertag is the same player. The log also gives the full version of the server (the ping only tells three parts).
 - **Live status**: online / offline, since when, version, players connected and the name of the server. Bedrock's NetherNet transport no longer answers the classic RakNet ping, so the status comes from the machine itself: the systemd service has to be active and the log has to say the server started. Cached for a few seconds.

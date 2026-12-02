@@ -145,6 +145,22 @@ export const Time = {
   },
 
   /**
+   * Formats a day given as year, month and day (2026-12-02). As formatMonth(), it is a day of the calendar, not an
+   * instant: it is not moved to the time zone of the user.
+   */
+  formatDay(day: InputValue, customFormat?: string): string | undefined {
+    const parsedDay = parse(String(day), 'yyyy-MM-dd', Time.now())
+
+    if (!isValid(parsedDay)) {
+      return undefined
+    }
+
+    return format(parsedDay, customFormat || locales.dayFormat, {
+      locale: dateLocale(),
+    })
+  },
+
+  /**
    * Formats a month given as year and month (2026-11). It is a month of the calendar, not an instant, so
    * it is not moved to the time zone of the user, as parse() does: it would be the previous month for
    * the time zones behind UTC.

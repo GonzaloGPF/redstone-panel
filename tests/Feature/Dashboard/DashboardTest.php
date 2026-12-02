@@ -25,15 +25,16 @@ it('gives an admin the page right away and the statistics deferred, each group o
         ->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard/DashboardPage', false)
             ->missing('stats')
-            ->missing('usersByMonth')
+            ->missing('hoursByDay')
             ->loadDeferredProps('stats', fn (Assert $reload) => $reload
                 ->where('stats.users', 3)
                 ->has('stats.hoursThisMonth')
                 ->has('stats.sessionsThisMonth')
                 ->where('stats.worldSize', 48_234_496) // The current world of the fake server
-                ->missing('usersByMonth'))
+                ->missing('hoursByDay'))
             ->loadDeferredProps('charts', fn (Assert $reload) => $reload
-                ->has('usersByMonth', 12)
+                ->has('hoursByDay.days', 30)
+                ->has('hoursByDay.players')
                 ->missing('stats')));
 });
 
@@ -66,10 +67,10 @@ it('gives the rest of the users the page without the statistics, even if they as
         ->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard/DashboardPage', false)
             ->missing('stats')
-            ->missing('usersByMonth')
-            ->reload(only: ['stats', 'usersByMonth'], callback: fn (Assert $reload) => $reload
+            ->missing('hoursByDay')
+            ->reload(only: ['stats', 'hoursByDay'], callback: fn (Assert $reload) => $reload
                 ->missing('stats')
-                ->missing('usersByMonth')));
+                ->missing('hoursByDay')));
 });
 
 it('lets only the admins see the statistics', function () {

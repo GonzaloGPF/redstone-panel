@@ -91,3 +91,9 @@ export type PlayerActivity = {
   months: string[]
   players: { name: string | null; hours: number[] }[]
 }
+
+/** The hours played in each of the last days (Y-m-d), by player */
+export type DailyActivity = {
+  days: string[]
+  players: { name: string | null; hours: number[] }[]
+}

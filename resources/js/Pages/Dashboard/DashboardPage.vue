@@ -10,8 +10,13 @@ import useAuth from '@/composables/useAuth'
 import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
 import type { ChartSeries } from '@/types/chart'
-import type { DashboardStats, MonthlyTotal } from '@/types/dashboard'
-import type { Backup, ServerStatus, ServerUpgradeState } from '@/types/server'
+import type { DashboardStats } from '@/types/dashboard'
+import type {
+  Backup,
+  DailyActivity,
+  ServerStatus,
+  ServerUpgradeState,
+} from '@/types/server'
 
 /**
  * All are deferred: they are undefined until the backend gives them. The statistics are never given to the users
@@ -23,7 +28,7 @@ type Props = {
   upgrade?: ServerUpgradeState
   backups?: Backup[]
   stats?: DashboardStats
-  usersByMonth?: MonthlyTotal[]
+  hoursByDay?: DailyActivity
 }
 
 // The backend keeps the status for 15 seconds (minecraft.status_ttl): often enough to follow an upgrade
@@ -38,17 +43,15 @@ usePoll(SERVER_POLL_INTERVAL, { only: ['server', 'upgrade'] })
 // The hours played: 12.5 h
 const hours = (value: number) => `${Formatter.number(value)} h`
 
-const monthLabels = computed(() =>
-  props.usersByMonth?.map(({ month }) => Formatter.month(month))
+const dayLabels = computed(() =>
+  props.hoursByDay?.days.map((day) => Formatter.day(day))
 )
-const newUsers = computed<ChartSeries[] | undefined>(
-  () =>
-    props.usersByMonth && [
-      {
-        label: Translator.tl('new_users'),
-        data: props.usersByMonth.map(({ total }) => total),
-      },
-    ]
+// Nobody played in those days: no series, so the chart says there is no data
+const dailyHours = computed<ChartSeries[] | undefined>(() =>
+  props.hoursByDay?.players.map(({ name, hours }) => ({
+    label: name ?? Translator.tl('hours_played'),
+    data: hours,
+  }))
 )
 </script>
 <template>
@@ -57,7 +60,6 @@ const newUsers = computed<ChartSeries[] | undefined>(
     <div class="flex flex-col gap-6 pb-6">
       <ServerStatusCard :server="server" />
       <ServerVersionCard v-if="isAdmin" :versions="upgrade" can-upgrade />
-      <ServerBackupsCard :backups="backups" />
       <template v-if="isAdmin">
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AppStatCard
@@ -84,14 +86,15 @@ const newUsers = computed<ChartSeries[] | undefined>(
           />
         </section>
         <AppChart
-          type="line"
-          :title="Translator.tl('new_users_per_month')"
-          :description="Translator.tl('last_12_months')"
-          :labels="monthLabels"
-          :series="newUsers"
-          icon="show_chart"
+          type="bar"
+          :title="Translator.tl('hours_played_per_day')"
+          :description="Translator.tl('last_30_days')"
+          :labels="dayLabels"
+          :series="dailyHours"
+          icon="bar_chart"
         />
       </template>
+      <ServerBackupsCard :backups="backups" />
     </div>
   </div>
 </template>

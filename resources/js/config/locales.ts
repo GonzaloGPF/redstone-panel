@@ -97,6 +97,8 @@ export const locales = {
 
   /** A month and its year, short: Nov 26 */
   monthFormat: 'MMM yy',
+  /** A day of the calendar in a chart: 2 Dec */
+  dayFormat: 'd MMM',
 
   timeFormat: 'hh:mm:ss',
 
