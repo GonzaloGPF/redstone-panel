@@ -31,7 +31,11 @@ const POLL_INTERVAL = 10_000
 const props = defineProps<Props>()
 const page = usePage()
 
-usePoll(POLL_INTERVAL, { only: ['server', 'overview'] })
+// A poll that fails (the panel is being deployed, 503) leaves the page as it is: the next one will tell
+usePoll(POLL_INTERVAL, {
+  only: ['server', 'overview'],
+  onHttpException: () => false,
+})
 
 const activityMonths = computed(() =>
   props.activity?.months.map((month) => Formatter.month(month))

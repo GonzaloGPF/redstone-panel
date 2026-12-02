@@ -45,8 +45,10 @@ const props = defineProps<Props>()
 
 const { isAdmin } = useAuth()
 
+// A poll that fails (the panel is being deployed, 503) leaves the page as it is: the next one will tell
 usePoll(SERVER_POLL_INTERVAL, {
   only: ['server', 'upgrade', 'operation', 'worlds', 'backups'],
+  onHttpException: () => false,
 })
 
 const isActive = (status?: string) =>

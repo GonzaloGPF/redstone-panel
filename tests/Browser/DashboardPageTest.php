@@ -413,3 +413,19 @@ test('the rest of the users do not get what manages the server', function () {
         ->assertMissing('[data-backup-now]')
         ->assertNoJavaScriptErrors();
 });
+
+test('a poll during a deploy leaves the dashboard as it is', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $this->artisan('down')->assertSuccessful();
+
+    try {
+        $page->wait(11) // A poll, every 10 seconds, gets the 503 of the maintenance
+            ->assertPresent('[data-server-status]')
+            ->assertDontSee('503');
+    } finally {
+        $this->artisan('up');
+    }
+});
