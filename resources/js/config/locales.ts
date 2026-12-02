@@ -100,7 +100,7 @@ export const locales = {
   /** A day of the calendar in a chart: 2 Dec */
   dayFormat: 'd MMM',
 
-  timeFormat: 'hh:mm:ss',
+  timeFormat: 'HH:mm:ss',
 
   dateTimeFormat: 'yyyy-MM-dd HH:mm:ss',
 
