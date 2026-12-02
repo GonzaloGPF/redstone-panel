@@ -7,8 +7,11 @@ use App\Interfaces\MinecraftServerInterface;
 use App\Models\User;
 use App\Services\Minecraft\BedrockServerService;
 use App\Services\Minecraft\FakeServerService;
+use App\Services\SeoService;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -45,6 +48,9 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         $this->ignoreStaleViteHotFile();
+
+        // The meta tags of the page (description, Open Graph, robots...), which the layout writes
+        View::composer('app', fn (ViewContract $view) => $view->with('seo', resolve(SeoService::class)->meta(request())));
 
         // Who sees the statistics of the dashboard
         Gate::define('view-statistics', fn (User $user) => hasRole(Roles::ADMIN, $user));

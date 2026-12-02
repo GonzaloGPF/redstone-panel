@@ -11,6 +11,7 @@ use App\Http\Controllers\ServerMessageController;
 use App\Http\Controllers\ServerRestoreController;
 use App\Http\Controllers\ServerUpgradeController;
 use App\Http\Controllers\ServerWorldController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTrashController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [RootController::class, 'show'])->name('root');
 Route::get('/about', [AboutController::class, 'show'])->name('about.show');
 Route::put('/language', [LanguageController::class, 'update'])->name('language.update');
+Route::get('/sitemap.xml', [SitemapController::class, 'show'])->name('sitemap.show');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard.show');

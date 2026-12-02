@@ -8,17 +8,25 @@
         <meta name="app_version" content="{{ Inertia\Inertia::getVersion() }}">
         <meta name="company_name" content="{{ config('app.name') }}">
         <meta name="company_acronym" content="{{ preg_replace('/\b(\w)|./', '$1', config('app.name')) }}">
-        <meta property="og:locale" content="es_ES"/>
-        <meta property="og:url" content="{{ config('app.url') }}"/>
-        <meta property="og:type" content="website"/>
-        <meta property="og:title" content="{{ config('app.name') }}"/>
-        <meta property="og:description" content="{{ config('app.description') }}"/>
-        <meta name="description" content="{{ config('app.description') }}">
-        <meta name="theme-color" content="#b91c1c">
-        <meta property="og:image" content="{{ url('images/logo.png') }}">
+        <!-- What the search engines index and what a shared link shows ($seo, from SeoService): the server writes it, so the bots read it without running any script -->
+        <meta name="description" content="{{ $seo['description'] }}">
+        @unless ($seo['indexable'])
+        <meta name="robots" content="noindex, nofollow">
+        @endunless
+        <link rel="canonical" href="{{ $seo['url'] }}">
+        <meta property="og:site_name" content="{{ $seo['site_name'] }}">
+        <meta property="og:locale" content="{{ $seo['locale'] }}">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ $seo['url'] }}">
+        <meta property="og:title" content="{{ $seo['title'] }}">
+        <meta property="og:description" content="{{ $seo['description'] }}">
+        <meta property="og:image" content="{{ $seo['image'] }}">
         <meta property="og:image:type" content="image/png">
-        <meta property="og:image:width" content="512">
-        <meta property="og:image:height" content="512">
+        <meta property="og:image:width" content="{{ $seo['image_width'] }}">
+        <meta property="og:image:height" content="{{ $seo['image_height'] }}">
+        <meta property="og:image:alt" content="{{ $seo['image_alt'] }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="theme-color" content="#b91c1c">
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
         <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
         <link rel="icon" href="{{ asset('images/favicon.ico') }}" sizes="32x32"><!-- 16, 32 and 48 -->
@@ -26,7 +34,10 @@
         <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}"><!-- 180×180 -->
         <link rel="manifest" href="{{ asset('images/site.webmanifest') }}">
 
-        <title inertia>{{ config('app.name', 'RedstonePanel') }}</title>
+        <!-- The title of the page comes with the head of the SSR: this one is for when there is no SSR, and the script replaces it -->
+        @unless (app(Inertia\Ssr\SsrState::class)->setPage($page)->dispatch())
+        <title>{{ $seo['title'] }}</title>
+        @endunless
 
         <!-- Fonts: served from public/fonts (see resources/css/fonts.css). The ones the first paint needs are preloaded -->
         <link rel="preload" href="{{ asset('fonts/material-symbols-outlined.woff2') }}" as="font" type="font/woff2" crossorigin>
