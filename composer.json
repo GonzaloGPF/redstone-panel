@@ -75,7 +75,7 @@
     "post-autoload-dump": [
       "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
       "@php artisan package:discover --ansi",
-      "@php -r \"if (getenv('COMPOSER_DEV_MODE') === '1') { pcntl_exec(PHP_BINARY, ['artisan', 'boost:update', '--ansi']); }\""
+      "@php -r \"if (getenv('COMPOSER_DEV_MODE') === '1') { pcntl_exec('/bin/sh', ['-c', escapeshellarg(PHP_BINARY) . ' artisan boost:update --ansi || true']); }\""
     ],
     "post-update-cmd": [
       "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
