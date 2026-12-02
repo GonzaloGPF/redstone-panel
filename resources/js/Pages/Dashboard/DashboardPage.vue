@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
-import { Head, usePoll } from '@inertiajs/vue3'
+import { computed, watch } from 'vue'
+import { Head, router, usePoll } from '@inertiajs/vue3'
 import AppChart from '@/Components/Core/AppChart.vue'
 import AppStatCard from '@/Components/Core/AppStatCard.vue'
 import ServerBackupsCard from '@/Components/Server/ServerBackupsCard.vue'
@@ -53,6 +53,15 @@ usePoll(SERVER_POLL_INTERVAL, {
 
 const isActive = (status?: string) =>
   status === 'pending' || status === 'running'
+
+// The statistics are not polled: they are asked again when an operation ends, as a switch of world changes
+// the size of the current one
+watch(
+  () => isActive(props.operation?.status),
+  (active, wasActive) => {
+    if (wasActive && !active) router.reload({ only: ['stats'] })
+  }
+)
 
 // Only one upgrade, switch of world or restore at a time
 const busy = computed(

@@ -2,8 +2,10 @@
 
 use App\Enums\Languages;
 use App\Enums\Roles;
+use App\Enums\UpgradeStatuses;
 use App\Models\Player;
 use App\Models\PlayerSession;
+use App\Models\ServerOperation;
 use App\Models\User;
 
 /**
@@ -428,4 +430,20 @@ test('a poll during a deploy leaves the dashboard as it is', function () {
     } finally {
         $this->artisan('up');
     }
+});
+
+test('the numbers are asked again when an operation in the server ends', function () {
+    $operation = ServerOperation::factory()->running()->create();
+
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+    expect(statCards($page)[0]['value'])->toBe('1');
+
+    User::factory()->create();
+    $operation->update(['status' => UpgradeStatuses::SUCCEEDED, 'finished_at' => now()]);
+
+    $page->wait(12); // The poll sees the operation ended, and the numbers are asked again
+
+    expect(statCards($page)[0]['value'])->toBe('2');
 });

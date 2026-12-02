@@ -32,17 +32,16 @@ function send() {
         class="text-sm text-muted-color"
         v-text="Translator.tl('message_to_players_help')"
       />
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <iText
-          v-model="form.message"
-          :error="form.errors.message"
-          :disabled="disabled"
-          name="message"
-          prepend-icon="chat"
-          class="grow"
-          maxlength="200"
-          fluid
-        />
+      <iText
+        v-model="form.message"
+        :error="form.errors.message"
+        :disabled="disabled"
+        name="message"
+        prepend-icon="chat"
+        maxlength="200"
+        fluid
+      />
+      <div class="flex justify-end">
         <AppButton
           type="submit"
           :label="Translator.actionTitle('send')"
