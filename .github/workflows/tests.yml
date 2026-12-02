@@ -1,4 +1,4 @@
-name: Tests
+name: Run Tests & Deploy
 
 on:
   push:
@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: tests-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push does not cancel a deploy on the way: only the runs of the pull requests are cancelled
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
@@ -84,3 +85,29 @@ jobs:
 
       - name: Run tests
         run: vendor/bin/pest --compact
+
+  deploy:
+    name: Deploy
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://mine.zalospace.com
+    concurrency:
+      group: production
+    steps:
+      # The server pins this key to one command (deploy.sh from origin/master, see the README),
+      # so it can start a deploy and nothing else.
+      - name: Deploy to production
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -T -n "$DEPLOY_TARGET"

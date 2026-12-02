@@ -268,7 +268,7 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [ ] World backups, restore and switch
 - [ ] In-game messages
 - [ ] Audit log
-- [ ] Deployment to the VPS (see [Deployment](#deployment)) and a domain for it
+- [x] Deployment to the VPS, with automatic deploys from GitHub Actions (see [Deployment](#deployment))
 
 ## Deployment
 
@@ -360,13 +360,21 @@ StandardError=inherit
 
 ### Deploying a new version
 
-As `minecraft`, in the folder of the site:
+Every push to `master` deploys itself: the workflow **Run Tests & Deploy** runs the tests and, when they pass, connects to the VPS with a key of its own and runs `deploy.sh` there. By hand, as `minecraft` in the folder of the site, it is the same command:
 
 ```bash
-git pull && composer deploy
+git fetch -q origin master && PHP_BIN=php8.4 bash <(git show origin/master:deploy.sh)
 ```
 
-`composer deploy` installs the dependencies (without the ones of development), builds the frontend (client and SSR), migrates, caches the configuration and the routes, and restarts the queue worker and the SSR server, which systemd starts again with the new code.
+`deploy.sh` runs from `origin/master` (so it is always the one of the commit being deployed) and waits for another deploy on the way. It checks PHP, Node, yarn and Composer first, without touching the site; then it puts the site in maintenance mode, resets the code to `origin/master`, runs `composer deploy` (production dependencies, client and SSR builds, migrations, caches, and a restart of the queue worker and the SSR server, which systemd starts again) and brings the site back. If a step fails, the site stays in maintenance mode, to fix the cause and deploy again.
+
+The key of GitHub can only start that deploy. It is a key made for it (`ssh-keygen -t ed25519 -C github-actions@redstone-panel`), whose public part is pinned to the command in `/home/minecraft/.ssh/authorized_keys`:
+
+```
+command="exec bash -c 'cd ~/htdocs/mine.zalospace.com && git fetch -q origin master && PHP_BIN=php8.4 bash <(git show origin/master:deploy.sh)'",restrict ssh-ed25519 AAAA... github-actions@redstone-panel
+```
+
+The repository has the private key as the secret `DEPLOY_SSH_KEY`, and the variables `DEPLOY_HOST`, `DEPLOY_USER` (`minecraft`) and `DEPLOY_KNOWN_HOSTS` (the line of `ssh-keyscan -t ed25519` of the host, checked against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` in the VPS).
 
 ## Disclaimer
 

@@ -1,5 +1,7 @@
 <?php
 
+use Symfony\Component\Process\Process;
+
 /**
  * The steps of `composer deploy`, the way a new version reaches the VPS.
  *
@@ -35,4 +37,23 @@ it('runs only commands that exist', function () {
 
 it('does not run the install scripts of development (git hooks, the browser of the tests)', function () {
     expect(deploySteps())->toContain('yarn install --frozen-lockfile --ignore-scripts');
+});
+
+it('deploys the commit being deployed, from the folder of the app, with a valid script', function () {
+    $script = (string) file_get_contents(base_path('deploy.sh'));
+
+    expect($script)->toContain('git reset --hard origin/master', 'deploy --no-interaction', 'artisan down', 'artisan up', 'flock')
+        ->and((new Process(['bash', '-n', base_path('deploy.sh')]))->run())->toBe(0);
+});
+
+it('deploys only from pushes to master, once the tests pass, without being cancelled by the next push', function () {
+    $workflow = (string) file_get_contents(base_path('.github/workflows/tests.yml'));
+
+    expect($workflow)->toContain(
+        'name: Run Tests & Deploy',
+        "cancel-in-progress: \${{ github.event_name == 'pull_request' }}",
+        'needs: tests',
+        "if: github.event_name == 'push' && github.ref == 'refs/heads/master'",
+        'StrictHostKeyChecking=yes',
+    );
 });
