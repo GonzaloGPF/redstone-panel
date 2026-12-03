@@ -26,7 +26,7 @@
         <meta property="og:image:height" content="{{ $seo['image_height'] }}">
         <meta property="og:image:alt" content="{{ $seo['image_alt'] }}">
         <meta name="twitter:card" content="summary_large_image">
-        <meta name="theme-color" content="#b91c1c">
+        <meta name="theme-color" content="#4d8320">
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
         <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
         <link rel="icon" href="{{ asset('images/favicon.ico') }}" sizes="32x32"><!-- 16, 32 and 48 -->

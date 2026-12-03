@@ -60,7 +60,7 @@ const secondaryButton = computed(() => ({
       {{ Translator.tl('no_account') }}
       <Link
         :href="route('register')"
-        class="text-indigo-600 underline hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300"
+        class="text-primary underline hover:text-primary-emphasis"
       >
         {{ Translator.tl('create_account_here') }}
       </Link>
