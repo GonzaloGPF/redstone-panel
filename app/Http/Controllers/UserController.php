@@ -12,8 +12,6 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
-    private const AVATAR_FIELDS = ['avatar', 'remove_avatar'];
-
     public function show(User $user): Response
     {
         Gate::authorize('view', $user);
@@ -37,7 +35,7 @@ class UserController extends Controller
 
     public function store(UserRequest $request): RedirectResponse
     {
-        $user = User::create(array_merge($request->safe()->except(self::AVATAR_FIELDS), [
+        $user = User::create(array_merge($request->userFields(), [
             'password' => config('app.default_password'),
         ]));
 
@@ -59,7 +57,7 @@ class UserController extends Controller
 
     public function update(User $user, UserRequest $request): RedirectResponse
     {
-        $user->update($request->safe()->except(self::AVATAR_FIELDS));
+        $user->update($request->userFields($user));
 
         $user->syncFile('avatar', $request->file('avatar'), $request->boolean('remove_avatar'));
 

@@ -29,6 +29,18 @@ const fields = computed<{ name: string; value?: InputValue | null }[]>(() => [
     name: 'currency',
     value: Translator.tConstName('currencies', props.user.currency),
   },
+  { name: 'gamertag', value: props.user.gamertag },
+  {
+    name: 'game_permission',
+    value: Translator.tConstName(
+      'player_permission_levels',
+      props.user.game_permission
+    ),
+  },
+  {
+    name: 'game_blocked',
+    value: Translator.tl(props.user.game_blocked_at ? 'yes' : 'no'),
+  },
 ])
 
 const getValue = (value?: InputValue | null) =>

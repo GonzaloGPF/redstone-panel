@@ -36,6 +36,7 @@ namespace App\Interfaces;
  *     playerIdleTimeout: ?int,
  *     defaultPlayerPermissionLevel: ?string,
  *     texturepackRequired: ?bool,
+ *     allowList: ?bool,
  * }
  */
 interface MinecraftServerInterface

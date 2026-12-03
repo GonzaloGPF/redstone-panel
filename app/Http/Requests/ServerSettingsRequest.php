@@ -39,6 +39,7 @@ class ServerSettingsRequest extends FormRequest
             'player_idle_timeout' => ['required', 'integer', 'between:0,1440'],
             'default_player_permission_level' => ['required', Rule::enum(PlayerPermissionLevels::class)],
             'texturepack_required' => ['required', 'boolean'],
+            'allow_list' => ['required', 'boolean'],
         ];
     }
 
@@ -49,7 +50,7 @@ class ServerSettingsRequest extends FormRequest
      */
     public function settings(): array
     {
-        $booleans = ['force_game_mode', 'allow_cheats', 'texturepack_required'];
+        $booleans = ['force_game_mode', 'allow_cheats', 'texturepack_required', 'allow_list'];
 
         return collect($this->validated())
             ->map(fn (mixed $value, string $field) => in_array($field, $booleans, true) ? $this->boolean($field) : $value)

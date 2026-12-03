@@ -24,6 +24,7 @@ beforeEach(function () {
         player-idle-timeout=30
         default-player-permission-level=member
         texturepack-required=false
+        allow-list=true
         level-name=GuadalCraft
         level-seed=1234567890
         # A comment = with an equal sign
@@ -59,6 +60,7 @@ it('gives only the settings of the game anybody can know', function () {
         'playerIdleTimeout' => 30,
         'defaultPlayerPermissionLevel' => 'member',
         'texturepackRequired' => false,
+        'allowList' => true,
     ]);
 });
 

@@ -34,6 +34,11 @@ const adminItems = computed<MenuItem[]>(() => [
     icon: 'group',
     command: () => router.visit(route('users.index')),
   },
+  {
+    label: Translator.modelTitle('player', true),
+    icon: 'sports_esports',
+    command: () => router.visit(route('players.index')),
+  },
 ])
 
 const loggedMenu = computed<MenuItem[]>(() => {

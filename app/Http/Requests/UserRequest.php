@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Currencies;
 use App\Enums\Languages;
+use App\Enums\PlayerPermissionLevels;
 use App\Enums\Roles;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,6 +46,7 @@ class UserRequest extends FormRequest
                 'currency' => ['nullable', new Enum(Currencies::class)],
                 'avatar' => User::fileRules('avatar'),
                 'remove_avatar' => 'boolean',
+                ...$this->gameRules(),
             ];
         } else {
             return [
@@ -57,7 +59,40 @@ class UserRequest extends FormRequest
                 'currency' => ['nullable', new Enum(Currencies::class)],
                 'avatar' => User::fileRules('avatar'),
                 'remove_avatar' => 'boolean',
+                ...$this->gameRules(),
             ];
         }
+    }
+
+    /**
+     * The access of the user to the game: their gamertag (which nobody else has), the permission they play with,
+     * and whether they are blocked in the game.
+     *
+     * @return array<string, array<int, mixed>|string>
+     */
+    private function gameRules(): array
+    {
+        return [
+            'gamertag' => ['nullable', 'string', 'max:20', 'not_regex:/["\x00-\x1F\x7F]/', Rule::unique('users', 'gamertag')->ignore($this->route('user'))],
+            'game_permission' => [new Enum(PlayerPermissionLevels::class)],
+            'game_blocked' => 'boolean',
+        ];
+    }
+
+    /**
+     * The fields of the user, with since when they are blocked in the game instead of whether they are: a user
+     * blocked before keeps the time they were blocked.
+     *
+     * @return array<string, mixed>
+     */
+    public function userFields(?User $user = null): array
+    {
+        $fields = $this->safe()->except(['avatar', 'remove_avatar', 'game_blocked']);
+
+        if ($this->has('game_blocked')) {
+            $fields['game_blocked_at'] = $this->boolean('game_blocked') ? ($user->game_blocked_at ?? now()) : null;
+        }
+
+        return $fields;
     }
 }

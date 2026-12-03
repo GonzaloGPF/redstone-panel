@@ -121,7 +121,7 @@ test('an admin has the dashboard as the first option of the admin submenu', func
 
     $options = $page->script("[...document.querySelectorAll('.p-menu [role=\"menuitem\"]')].map(option => option.getAttribute('aria-label')).join(',')");
 
-    expect($options)->toBe('Dashboard,Users,Profile,Logout');
+    expect($options)->toBe('Dashboard,Users,Players,Profile,Logout');
 });
 
 test('an admin can navigate to the dashboard from the admin submenu', function () {
@@ -149,6 +149,17 @@ test('an admin can navigate to the users index from the admin submenu', function
         ->click('li[aria-label="Users"]')
         ->assertRoute('users.index')
         ->assertSee('jane@example.com')
+        ->assertNoJavaScriptErrors();
+});
+
+test('an admin can navigate to the players from the admin submenu', function () {
+    $this->actingAs(User::factory()->admin()->create(['name' => 'Jane Doe', 'language' => 'en']));
+
+    $page = visit('/');
+
+    $page->click('Jane Doe')
+        ->click('li[aria-label="Players"]')
+        ->assertRoute('players.index')
         ->assertNoJavaScriptErrors();
 });
 

@@ -16,6 +16,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 - **Dashboard** (private): the status and, for the admins, a message to the players, the upgrade of the server, the numbers of this month (hours played, games, size of the current world), the hours each player played in each of the last 30 days and the worlds; at the end, the backups of the worlds.
 - **Switch worlds and restore backups** (admins): a queued job stops the server, changes `level-name` (or puts the world of the backup in place, keeping the one it replaces in `bedrock-server.world.bak`), starts it and waits for it to answer; if it does not, everything is put back. Only one upgrade, switch or restore runs at a time, and each one is logged and shown while it runs.
 - **World manager** (admins): create a world (a name and an optional seed: the server warns the players, restarts and generates it), import a `.mcworld` exported from Minecraft (added to the worlds without stopping the server), and move the worlds the server does not play to a trash outside its worlds, from where they can be restored for 30 days; every day the older ones are deleted for good.
+- **Players linked to the accounts of the panel** (admins): each user can have an Xbox gamertag (they can put their own in their profile), the permission they play with (visitor, member or operator) and a block in the game. The panel writes `allowlist.json` and `permissions.json` from them and makes the server read them again live (`allowlist reload`, `permission reload`); a blocked user is kicked out. The players of the log are linked to the user with their gamertag, and the admins can link the rest from the Players page. With **Only panel players** in the settings (`allow-list=true`), nobody else joins.
 - **Daily backups**: every day at 04:00 the panel backs up the world the server plays (the others do not change), and keeps the last 3 of each world. While the server plays, it holds its saves (`save hold`), asks until they are ready (`save query`) and copies each file cut to the length the server tells, as Bedrock asks for a consistent backup; then it saves again (`save resume`). The admins can also back up now from the dashboard.
 - **Messages to the players** (admins): a line written from the dashboard reaches the chat of everybody connected (`say`), through the console of the server: handy to warn them before stopping it.
 - **Activity chart**: the hours played in each of the last 12 months, by player for the users of the panel and all together for everybody else.
@@ -274,7 +275,7 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [x] World backups, restore and switch
 - [x] In-game messages
 - [x] Server settings, and creating, importing and trashing worlds
-- [ ] Players linked to the accounts of the panel: allowlist, permissions and blocking
+- [x] Players linked to the accounts of the panel: allowlist, permissions and blocking
 - [ ] Addons
 - [ ] Audit log
 - [x] Deployment to the VPS, with automatic deploys from GitHub Actions (see [Deployment](#deployment))
@@ -383,6 +384,14 @@ And in `bedrock.service`, `Requires=bedrock.socket` and `After=bedrock.socket` i
    ```
 
    `redstone-ssr.service` is the same with `ExecStart=/usr/bin/php8.4 artisan inertia:start-ssr` and the `PATH` of the Node of nvm (`Environment=PATH=/home/minecraft/.nvm/versions/node/v24.23.0/bin:/usr/local/bin:/usr/bin:/bin`, to update when Node is). Then `systemctl daemon-reload && systemctl enable --now redstone-queue redstone-ssr`.
+
+### Players and the allowlist
+
+The panel owns `allowlist.json` and `permissions.json` of the server: it rewrites them whenever a user changes, so entries added by hand to the allowlist are lost (the permissions of xuids the panel has never seen are kept). Before turning on **Only panel players**, give every friend a gamertag in the panel (or link their player from the Players page) and run, once:
+
+```bash
+php artisan minecraft:sync-players
+```
 
 ### Importing worlds
 
