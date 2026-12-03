@@ -32,6 +32,10 @@ return [
         'backup' => 'Backup',
         'restore_backup' => 'Backup restore',
         'update_settings' => 'Settings change',
+        'create_world' => 'World creation',
+        'import_world' => 'World import',
+        'trash_world' => 'World to the trash',
+        'restore_world' => 'World restore',
     ],
     'game_modes' => [
         'survival' => 'Survival',

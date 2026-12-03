@@ -27,6 +27,19 @@ export type World = {
   modifiedAt: string | null
 }
 
+/** A world of the trash, which is deleted for good at purgedAt */
+export type TrashedWorld = {
+  name: string
+  /** Its name in the trash, which restores it */
+  entry: string
+  /** The folder it had in the worlds */
+  folder: string
+  /** In bytes */
+  size: number
+  trashedAt: string
+  purgedAt: string
+}
+
 export type GameSettings = {
   levelName: string | null
   gameMode: string | null
@@ -108,13 +121,21 @@ export type DailyActivity = {
   players: { name: string | null; hours: number[] }[]
 }
 
-export type ServerOperationType = 'switch_world' | 'restore_backup' | 'backup'
+export type ServerOperationType =
+  | 'switch_world'
+  | 'restore_backup'
+  | 'backup'
+  | 'update_settings'
+  | 'create_world'
+  | 'import_world'
+  | 'trash_world'
+  | 'restore_world'
 
 /** The last switch of world or restore of a backup, with its log: in the dashboard, for the admins */
 export type ServerOperation = {
   id: string
   type: ServerOperationType
-  /** The folder of the world (switch, backup), or the name of the backup (restore) */
+  /** The folder of the world, the name of the backup (restore), or the one of the world in the trash or the upload */
   target: string
   status: UpgradeStatus
   startedAt: string | null

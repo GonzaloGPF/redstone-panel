@@ -22,6 +22,7 @@ namespace App\Interfaces;
  * }
  * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
  * @phpstan-type Backup array{name: string, world: string, size: int, createdAt: string}
+ * @phpstan-type TrashedWorld array{name: string, entry: string, folder: string, size: int, trashedAt: string, purgedAt: string}
  * @phpstan-type GameSettings array{
  *     levelName: ?string,
  *     gameMode: ?string,
@@ -52,6 +53,14 @@ interface MinecraftServerInterface
      * @return list<World>
      */
     public function worlds(): array;
+
+    /**
+     * The worlds of the trash, the last trashed first: their name, their name in the trash, the folder they had,
+     * and when they are deleted for good.
+     *
+     * @return list<TrashedWorld>
+     */
+    public function trashedWorlds(): array;
 
     /**
      * The settings of the game that can be told to anybody (no seeds, ports nor passwords).

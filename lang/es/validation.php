@@ -42,6 +42,7 @@ return [
     'ends_with' => 'El campo :attribute debe finalizar con uno de los siguientes valores: :values',
     'enum' => 'El :attribute seleccionado es inválido.',
     'exists' => 'El :attribute seleccionado es inválido.',
+    'extensions' => 'El campo :attribute debe tener una de las siguientes extensiones: :values.',
     'file' => 'El campo :attribute debe ser un archivo.',
     'filled' => 'El campo :attribute es obligatorio.',
     'gt' => [
@@ -154,6 +155,8 @@ return [
         'game_mode' => 'modo de juego',
         'max_players' => 'máximo de jugadores',
         'player_idle_timeout' => 'minutos de inactividad',
+        'seed' => 'semilla',
+        'world' => 'archivo del mundo',
         'server_name' => 'nombre del servidor',
         'texturepack_required' => 'texturas obligatorias',
         'tick_distance' => 'distancia de simulación',

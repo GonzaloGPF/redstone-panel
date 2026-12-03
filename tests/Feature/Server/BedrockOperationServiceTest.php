@@ -183,7 +183,7 @@ it('does not stop the server for a backup without a world', function () {
     $operation->refresh();
 
     expect($operation->status)->toBe(UpgradeStatuses::FAILED)
-        ->and(array_column($operation->log, 'message'))->toContain('Error: The backup has no world in it (no level.dat)');
+        ->and(array_column($operation->log, 'message'))->toContain('Error: There is no world in it (no level.dat)');
     expectSystemctl('stop', 0);
 });
 
@@ -297,4 +297,132 @@ it('puts server.properties back when the server does not start with the new sett
         ->and(serverProperties())->toBe("server-name=GuadalCraft\nlevel-name=GuadalCraft\nmax-players=10\n")
         // An offline server has nobody to warn
         ->and($server->said)->toBe([]);
+});
+
+it('creates a world: the server generates it when it starts with its name and seed, after warning the players', function () {
+    fakeOperationCommands();
+    $server = fakeServer(['online' => true, 'startedAt' => now()->addMinute()->toIso8601String()]);
+    config(['minecraft.restart_warning' => 15]);
+    File::append("{$this->server}/server.properties", "level-seed=111\n");
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::CREATE_WORLD, 'target' => 'Desert run', 'payload' => ['seed' => '']]);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        // The seed of the last world is not repeated
+        ->and(serverProperties())->toBe("server-name=GuadalCraft\nlevel-name=Desert run\nmax-players=10\nlevel-seed=\n")
+        ->and($server->said)->toHaveCount(1);
+
+    expectSystemctl('stop', 1);
+    expectSystemctl('start', 1);
+});
+
+it('puts everything back when the server does not start with the new world, deleting what it generated', function () {
+    fakeServer(['online' => false, 'startedAt' => null]);
+    Process::fake([
+        // The first start generates the new world; the one after putting everything back plays the previous one
+        "'sudo' '-n' '/usr/bin/systemctl' 'start'*" => function () {
+            static $starts = 0;
+
+            if (++$starts === 1) {
+                File::ensureDirectoryExists(test()->server.'/worlds/Desert run/db');
+            }
+
+            return Process::result();
+        },
+        '*' => Process::result(),
+    ]);
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::CREATE_WORLD, 'target' => 'Desert run', 'payload' => ['seed' => '42']]);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::FAILED)
+        ->and(serverProperties())->toBe("server-name=GuadalCraft\nlevel-name=GuadalCraft\nmax-players=10\n")
+        ->and(File::exists("{$this->server}/worlds/Desert run"))->toBeFalse();
+});
+
+it('does not create a world over another one', function () {
+    fakeOperationCommands();
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::CREATE_WORLD, 'target' => 'Creative island', 'payload' => ['seed' => '']]);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::FAILED);
+    expectSystemctl('stop', 0);
+});
+
+/**
+ * Fakes the unpacking of a .mcworld: a world named $levelName inside a folder, with a link that points outside.
+ */
+function fakeUnzip(string $levelName): void
+{
+    Process::fake([
+        "'unzip' '-q'*" => function (PendingProcess $process) use ($levelName) {
+            $world = "{$process->command[4]}/exported";
+            File::ensureDirectoryExists("$world/db");
+            File::put("$world/level.dat", 'the imported world');
+            File::put("$world/levelname.txt", $levelName);
+            symlink('/etc', "$world/db/outside");
+
+            return Process::result();
+        },
+    ]);
+}
+
+it('imports the world of a .mcworld, named after it, without stopping the server', function (string $levelName, string $folder) {
+    $imports = "{$this->base}/imports";
+    config(['minecraft.imports_path' => $imports]);
+    File::ensureDirectoryExists($imports);
+    File::put("$imports/01upload.mcworld", 'the zip');
+    fakeUnzip($levelName);
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::IMPORT_WORLD, 'target' => '01upload.mcworld']);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        ->and(File::get("{$this->server}/worlds/$folder/level.dat"))->toBe('the imported world')
+        ->and(is_link("{$this->server}/worlds/$folder/db/outside"))->toBeFalse()
+        ->and(File::exists("$imports/01upload.mcworld"))->toBeFalse()
+        ->and(File::exists("{$this->base}/bedrock-server.import"))->toBeFalse()
+        ->and(serverProperties())->toContain('level-name=GuadalCraft');
+
+    expectSystemctl('stop', 0);
+})->with([
+    'a new name' => ['Sky / blocks', 'Sky blocks'],
+    'the name of another world' => ['Creative island', 'Creative island (2)'],
+]);
+
+it('moves a world the server does not play to the trash, and takes it out again', function () {
+    $this->travelTo('2026-12-03 10:15:00');
+    config(['minecraft.trash_path' => "{$this->base}/trash"]);
+    File::put("{$this->server}/worlds/Creative island/level.dat", 'the island');
+    $trash = ServerOperation::factory()->create(['type' => ServerOperationTypes::TRASH_WORLD, 'target' => 'Creative island']);
+
+    app(BedrockOperationService::class)->run($trash);
+
+    expect($trash->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        ->and(File::exists("{$this->server}/worlds/Creative island"))->toBeFalse()
+        ->and(File::get("{$this->base}/trash/2026-12-03_101500 Creative island/level.dat"))->toBe('the island');
+
+    // Another world took its folder meanwhile
+    File::ensureDirectoryExists("{$this->server}/worlds/Creative island");
+    $restore = ServerOperation::factory()->create(['type' => ServerOperationTypes::RESTORE_WORLD, 'target' => '2026-12-03_101500 Creative island']);
+
+    app(BedrockOperationService::class)->run($restore);
+
+    expect($restore->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        ->and(File::get("{$this->server}/worlds/Creative island (2)/level.dat"))->toBe('the island')
+        ->and(File::isDirectory("{$this->base}/trash/2026-12-03_101500 Creative island"))->toBeFalse();
+
+    expectSystemctl('stop', 0);
+});
+
+it('does not move the world the server plays to the trash', function () {
+    config(['minecraft.trash_path' => "{$this->base}/trash"]);
+    $operation = ServerOperation::factory()->create(['type' => ServerOperationTypes::TRASH_WORLD, 'target' => 'GuadalCraft']);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::FAILED)
+        ->and(File::get("{$this->server}/worlds/GuadalCraft/level.dat"))->toBe('our world');
 });

@@ -9,3 +9,8 @@ Schedule::command('minecraft:read-log')->everyMinute()->withoutOverlapping();
 Schedule::command('minecraft:backup')
     ->dailyAt(config()->string('minecraft.backup_time'))
     ->timezone(config()->string('minecraft.log_timezone'));
+
+// The worlds that have been in the trash longer than minecraft.trash_days, at the time of the machine
+Schedule::command('minecraft:purge-trash')
+    ->dailyAt('04:30')
+    ->timezone(config()->string('minecraft.log_timezone'));

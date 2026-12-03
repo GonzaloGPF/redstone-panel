@@ -13,6 +13,7 @@ use App\Models\PlayerSession;
  * @phpstan-import-type World from MinecraftServerInterface
  * @phpstan-import-type GameSettings from MinecraftServerInterface
  * @phpstan-import-type Backup from MinecraftServerInterface
+ * @phpstan-import-type TrashedWorld from MinecraftServerInterface
  */
 class FakeServerService implements MinecraftServerInterface
 {
@@ -49,6 +50,18 @@ class FakeServerService implements MinecraftServerInterface
         return [
             ['name' => 'Bedrock level', 'folder' => 'Bedrock level', 'current' => true, 'size' => 48_234_496, 'modifiedAt' => now()->subMinutes(3)->toIso8601String()],
             ['name' => 'Creative island', 'folder' => 'Creative island', 'current' => false, 'size' => 12_582_912, 'modifiedAt' => now()->subWeeks(2)->toIso8601String()],
+        ];
+    }
+
+    /**
+     * @return list<TrashedWorld>
+     */
+    public function trashedWorlds(): array
+    {
+        $trashedAt = now()->subDays(5)->startOfMinute();
+
+        return [
+            ['name' => 'Old island', 'entry' => $trashedAt->format('Y-m-d_His').' Old island', 'folder' => 'Old island', 'size' => 8_388_608, 'trashedAt' => $trashedAt->toIso8601String(), 'purgedAt' => $trashedAt->copy()->addDays(config()->integer('minecraft.trash_days'))->toIso8601String()],
         ];
     }
 

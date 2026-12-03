@@ -15,6 +15,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 - **Public home page**: anybody sees what is not sensitive: whether the server is up, how many have played and are playing, the version and the latest one, the settings of the game, and the worlds (the current one marked). The users of the panel also see who the players are and how long they have played. Everything is deferred and polled.
 - **Dashboard** (private): the status and, for the admins, a message to the players, the upgrade of the server, the numbers of this month (hours played, games, size of the current world), the hours each player played in each of the last 30 days and the worlds; at the end, the backups of the worlds.
 - **Switch worlds and restore backups** (admins): a queued job stops the server, changes `level-name` (or puts the world of the backup in place, keeping the one it replaces in `bedrock-server.world.bak`), starts it and waits for it to answer; if it does not, everything is put back. Only one upgrade, switch or restore runs at a time, and each one is logged and shown while it runs.
+- **World manager** (admins): create a world (a name and an optional seed: the server warns the players, restarts and generates it), import a `.mcworld` exported from Minecraft (added to the worlds without stopping the server), and move the worlds the server does not play to a trash outside its worlds, from where they can be restored for 30 days; every day the older ones are deleted for good.
 - **Daily backups**: every day at 04:00 the panel backs up the world the server plays (the others do not change), and keeps the last 3 of each world. While the server plays, it holds its saves (`save hold`), asks until they are ready (`save query`) and copies each file cut to the length the server tells, as Bedrock asks for a consistent backup; then it saves again (`save resume`). The admins can also back up now from the dashboard.
 - **Messages to the players** (admins): a line written from the dashboard reaches the chat of everybody connected (`say`), through the console of the server: handy to warn them before stopping it.
 - **Activity chart**: the hours played in each of the last 12 months, by player for the users of the panel and all together for everybody else.
@@ -272,6 +273,9 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [x] Activity chart: hours played per month, by player
 - [x] World backups, restore and switch
 - [x] In-game messages
+- [x] Server settings, and creating, importing and trashing worlds
+- [ ] Players linked to the accounts of the panel: allowlist, permissions and blocking
+- [ ] Addons
 - [ ] Audit log
 - [x] Deployment to the VPS, with automatic deploys from GitHub Actions (see [Deployment](#deployment))
 
@@ -285,6 +289,7 @@ The panel lives in the same VPS as the Bedrock server and runs as its user (`min
 ├── bedrock-server/              The server: it stays where it is, outside the app
 ├── bedrock-server.bak/          The previous installation, kept by every upgrade
 ├── backups/                     The backups of the worlds, made by the panel
+├── worlds-trash/                The worlds deleted from the panel, for 30 days
 └── logs/bedrock.log             The output of the server
 ```
 
@@ -378,6 +383,17 @@ And in `bedrock.service`, `Requires=bedrock.socket` and `After=bedrock.socket` i
    ```
 
    `redstone-ssr.service` is the same with `ExecStart=/usr/bin/php8.4 artisan inertia:start-ssr` and the `PATH` of the Node of nvm (`Environment=PATH=/home/minecraft/.nvm/versions/node/v24.23.0/bin:/usr/local/bin:/usr/bin:/bin`, to update when Node is). Then `systemctl daemon-reload && systemctl enable --now redstone-queue redstone-ssr`.
+
+### Importing worlds
+
+A `.mcworld` is uploaded to the panel, so PHP and nginx must take files as large as `MINECRAFT_IMPORT_MAX` (512 MB by default). In the pool of the site (`/etc/php/8.4/fpm/pool.d/mine.zalospace.com.conf`):
+
+```ini
+php_admin_value[upload_max_filesize] = 512M
+php_admin_value[post_max_size] = 520M
+```
+
+and in the vhost of the site in CloudPanel, inside `server { }`: `client_max_body_size 520M;`. Then `systemctl reload php8.4-fpm nginx`. The upload waits in `storage/app/private/world-imports` until the queue unpacks it with `unzip`.
 
 ### Deploying a new version
 
