@@ -646,8 +646,8 @@ test('the advanced filters fade in and out instead of appearing at once', functi
 
     expectRows($page, 3);
 
-    // Records every animation class given to something inside the filters
-    $page->script("window.__animations = []; new MutationObserver(mutations => mutations.forEach(mutation => { const classes = mutation.target.className || ''; if (typeof classes === 'string' && classes.includes('animate-')) { window.__animations.push(classes) } })).observe(document.querySelector('[role=\"search\"]'), { attributes: true, subtree: true })");
+    // Records every animation class inside the filters: the ones given to an element, and the ones it is added with
+    $page->script("window.__animations = []; const record = element => { const classes = element.className || ''; if (typeof classes === 'string' && classes.includes('animate-')) { window.__animations.push(classes) } }; new MutationObserver(mutations => mutations.forEach(mutation => { record(mutation.target); mutation.addedNodes.forEach(node => node.nodeType === 1 && record(node)) })).observe(document.querySelector('[role=\"search\"]'), { attributes: true, childList: true, subtree: true })");
 
     $animations = fn () => (string) $page->script("window.__animations.join(' | ')");
 

@@ -107,6 +107,12 @@ class BedrockServerService implements MinecraftServerInterface
             'maxPlayers' => isset($properties['max-players']) ? (int) $properties['max-players'] : null,
             'allowCheats' => isset($properties['allow-cheats']) ? $properties['allow-cheats'] === 'true' : null,
             'viewDistance' => isset($properties['view-distance']) ? (int) $properties['view-distance'] : null,
+            'serverName' => $properties['server-name'] ?? null,
+            'forceGameMode' => isset($properties['force-gamemode']) ? $properties['force-gamemode'] === 'true' : null,
+            'tickDistance' => isset($properties['tick-distance']) ? (int) $properties['tick-distance'] : null,
+            'playerIdleTimeout' => isset($properties['player-idle-timeout']) ? (int) $properties['player-idle-timeout'] : null,
+            'defaultPlayerPermissionLevel' => $properties['default-player-permission-level'] ?? null,
+            'texturepackRequired' => isset($properties['texturepack-required']) ? $properties['texturepack-required'] === 'true' : null,
         ];
     }
 

@@ -53,10 +53,12 @@ class ServerOperationService
 
     /**
      * Records the operation and sends it to the queue.
+     *
+     * @param  array<string, string>|null  $payload  What it needs besides its target (see ServerOperation)
      */
-    public function start(ServerOperationTypes $type, string $target): ServerOperation
+    public function start(ServerOperationTypes $type, string $target, ?array $payload = null): ServerOperation
     {
-        $operation = ServerOperation::query()->create(['type' => $type, 'target' => $target]);
+        $operation = ServerOperation::query()->create(['type' => $type, 'target' => $target, 'payload' => $payload]);
 
         RunServerOperation::dispatch($operation);
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\RootController;
 use App\Http\Controllers\ServerBackupController;
 use App\Http\Controllers\ServerMessageController;
 use App\Http\Controllers\ServerRestoreController;
+use App\Http\Controllers\ServerSettingsController;
 use App\Http\Controllers\ServerUpgradeController;
 use App\Http\Controllers\ServerWorldController;
 use App\Http\Controllers\SitemapController;
@@ -36,6 +37,7 @@ Route::middleware('auth')->group(function () {
             Route::resource('users', UserController::class);
             Route::post('server/upgrades', [ServerUpgradeController::class, 'store'])->name('server-upgrades.store');
             Route::put('server/world', [ServerWorldController::class, 'update'])->name('server-world.update');
+            Route::put('server/settings', [ServerSettingsController::class, 'update'])->name('server-settings.update');
             Route::post('server/backups', [ServerBackupController::class, 'store'])->name('server-backups.store');
             Route::post('server/restores', [ServerRestoreController::class, 'store'])->name('server-restores.store');
             Route::post('server/messages', [ServerMessageController::class, 'store'])->name('server-messages.store');

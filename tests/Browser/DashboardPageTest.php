@@ -303,7 +303,7 @@ test('the cards and the chart are a pulsing skeleton until the statistics arrive
 
     $skeletons = fn () => (int) $page->script("document.querySelectorAll('.p-skeleton').length");
 
-    expect($skeletons())->toBe(13) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 cards, the chart and the 2 of the worlds
+    expect($skeletons())->toBe(17) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 of the game, the 4 cards, the chart and the 2 of the worlds
         ->and(array_column(statCards($page), 'value'))->each->toBeNull()
         ->and(chartPaint($page)['painted'])->toBe(0);
 
@@ -403,6 +403,23 @@ test('an admin writes to the players, and can switch to the other world and rest
         ->assertNoJavaScriptErrors();
 });
 
+test('an admin edits the settings of the server in a form with the current ones, and confirms the restart', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->click('[data-edit-settings] button')
+        ->assertSee('Server settings')
+        ->assertValue('[data-server-settings-form] input[name="server_name"]', 'RedstonePanel demo')
+        ->assertValue('[data-server-settings-form] input[name="max_players"]', '10')
+        ->type('[data-server-settings-form] input[name="server_name"]', 'GuadalCraft')
+        ->click('[data-server-settings-form] button[type="submit"]')
+        ->assertSee('The server will warn the players in the chat and restart to apply the settings. Continue?')
+        ->click('.p-dialog:not(:has([data-server-settings-form])) button:has-text("Save and restart")')
+        ->assertSee('The demo server cannot be touched.') // The fake server of the tests
+        ->assertNoJavaScriptErrors();
+});
+
 test('the rest of the users do not get what manages the server', function () {
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
 
@@ -413,6 +430,7 @@ test('the rest of the users do not get what manages the server', function () {
         ->assertMissing('[data-server-worlds]')
         ->assertMissing('[data-restore-backup]')
         ->assertMissing('[data-backup-now]')
+        ->assertMissing('[data-edit-settings]')
         ->assertNoJavaScriptErrors();
 });
 

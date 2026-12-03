@@ -168,3 +168,87 @@ it('does not let anybody else touch the server', function () {
         ->and($this->server->said)->toBe([]);
     Queue::assertNothingPushed();
 });
+
+/**
+ * The settings of the form, as the panel sends them: the booleans as 1 and 0.
+ *
+ * @return array<string, mixed>
+ */
+function settingsForm(array $changes = []): array
+{
+    return array_merge([
+        'server_name' => 'GuadalCraft',
+        'game_mode' => 'creative',
+        'force_game_mode' => 0,
+        'difficulty' => 'hard',
+        'allow_cheats' => 1,
+        'max_players' => 8,
+        'view_distance' => 16,
+        'tick_distance' => 6,
+        'player_idle_timeout' => 0,
+        'default_player_permission_level' => 'member',
+        'texturepack_required' => 0,
+    ], $changes);
+}
+
+it('lets an admin change the settings of the server, which restarts in the queue to read them', function () {
+    $this->signIn();
+
+    $this->put(route('server-settings.update'), settingsForm())->assertRedirect();
+
+    $operation = ServerOperation::query()->sole();
+
+    expect($operation->type)->toBe(ServerOperationTypes::UPDATE_SETTINGS)
+        ->and($operation->payload)->toEqual([
+            'server-name' => 'GuadalCraft',
+            'gamemode' => 'creative',
+            'force-gamemode' => 'false',
+            'difficulty' => 'hard',
+            'allow-cheats' => 'true',
+            'max-players' => '8',
+            'view-distance' => '16',
+            'tick-distance' => '6',
+            'player-idle-timeout' => '0',
+            'default-player-permission-level' => 'member',
+            'texturepack-required' => 'false',
+        ])
+        ->and(session('flash_message_data'))->toBe(['message' => tl('settings_update_started'), 'type' => 'success']);
+
+    Queue::assertPushed(RunServerOperation::class);
+});
+
+it('only writes valid settings in server.properties', function (string $field, mixed $value) {
+    $this->signIn();
+
+    $this->put(route('server-settings.update'), settingsForm([$field => $value]))->assertSessionHasErrors($field);
+
+    Queue::assertNothingPushed();
+})->with([
+    'a name that breaks the status of the server' => ['server_name', 'Guadal;Craft'],
+    'a name in two lines' => ['server_name', "Guadal\nCraft"],
+    'a game mode Bedrock does not have' => ['game_mode', 'spectator'],
+    'a difficulty Bedrock does not have' => ['difficulty', 'extreme'],
+    'a view distance too short' => ['view_distance', 2],
+    'a simulation distance too long' => ['tick_distance', 20],
+    'no players' => ['max_players', 0],
+    'a permission Bedrock does not have' => ['default_player_permission_level', 'admin'],
+    'a boolean that is not' => ['allow_cheats', 'maybe'],
+]);
+
+it('does not change the settings while another operation is on the way', function () {
+    $this->signIn();
+    ServerOperation::factory()->running()->create();
+
+    $this->put(route('server-settings.update'), settingsForm())->assertRedirect();
+
+    expect(session('flash_message_data'))->toBe(['message' => tl('operation_in_progress'), 'type' => 'warning']);
+    Queue::assertNothingPushed();
+});
+
+it('does not let a user who is not an admin change the settings', function () {
+    $this->signIn(User::factory()->create(['role' => Roles::USER]));
+
+    $this->put(route('server-settings.update'), settingsForm())->assertForbidden();
+
+    Queue::assertNothingPushed();
+});

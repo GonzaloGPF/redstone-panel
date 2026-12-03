@@ -22,7 +22,20 @@ namespace App\Interfaces;
  * }
  * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
  * @phpstan-type Backup array{name: string, world: string, size: int, createdAt: string}
- * @phpstan-type GameSettings array{levelName: ?string, gameMode: ?string, difficulty: ?string, maxPlayers: ?int, allowCheats: ?bool, viewDistance: ?int}
+ * @phpstan-type GameSettings array{
+ *     levelName: ?string,
+ *     gameMode: ?string,
+ *     difficulty: ?string,
+ *     maxPlayers: ?int,
+ *     allowCheats: ?bool,
+ *     viewDistance: ?int,
+ *     serverName: ?string,
+ *     forceGameMode: ?bool,
+ *     tickDistance: ?int,
+ *     playerIdleTimeout: ?int,
+ *     defaultPlayerPermissionLevel: ?string,
+ *     texturepackRequired: ?bool,
+ * }
  */
 interface MinecraftServerInterface
 {
