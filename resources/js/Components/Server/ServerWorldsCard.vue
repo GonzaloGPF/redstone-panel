@@ -4,8 +4,10 @@ import Tag from 'primevue/tag'
 import { router } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import AppButton from '@/Components/Core/AppButton.vue'
+import AppBlockCube from '@/Components/Core/AppBlockCube.vue'
 import AppCard from '@/Components/Core/AppCard.vue'
 import AppEmpty from '@/Components/Core/AppEmpty.vue'
+import { blockOfWorld } from '@/objects/Blocks'
 import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
 import { useConfirm } from '@/stores/confirm'
@@ -45,7 +47,12 @@ async function play(world: World) {
 }
 </script>
 <template>
-  <AppCard :title="Translator.tl('worlds')" icon="public" data-server-worlds>
+  <AppCard
+    block="sand"
+    :title="Translator.tl('worlds')"
+    icon="public"
+    data-server-worlds
+  >
     <ul
       v-if="worlds?.length"
       class="flex flex-col divide-y divide-surface-200 dark:divide-surface-700"
@@ -57,6 +64,11 @@ async function play(world: World) {
         data-world
         :data-current="world.current"
       >
+        <AppBlockCube
+          :block="blockOfWorld(world.name)"
+          class="size-8 shrink-0"
+          data-world-block
+        />
         <span class="font-semibold" v-text="world.name" />
         <Tag
           v-if="world.current"

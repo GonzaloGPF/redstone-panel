@@ -57,6 +57,7 @@ const fields = computed(() => {
 </script>
 <template>
   <AppCard
+    block="cobblestone"
     :title="Translator.tl('game')"
     icon="sports_esports"
     data-server-game

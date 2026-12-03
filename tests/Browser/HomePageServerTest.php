@@ -60,6 +60,18 @@ test('a guest sees the status, the versions, the game and the worlds, but not th
         ->and(texts($page, '[data-upgrade-button]'))->toBe([]);
 });
 
+test('each world has its own block, and the one being played is the block of the status of the server', function () {
+    $page = visit('/');
+    waitForOverview($page);
+
+    $blocks = fn (string $selector) => $page->script("Array.from(document.querySelectorAll('{$selector}'), (block) => block.dataset.block)");
+
+    expect($blocks('[data-world] [data-world-block]'))->toHaveCount(2)->each->not->toBe('bedrock')
+        ->and($blocks('[data-world][data-current="true"] [data-world-block]'))->toBe($blocks('[data-server-status] [data-world-block]'));
+
+    $page->assertNoJavaScriptErrors();
+});
+
 test('an admin upgrades the server from the dashboard after confirming it, and sees how it goes', function () {
     config(['minecraft.driver' => 'bedrock']);
     fakeServer(['version' => '1.26.52']);

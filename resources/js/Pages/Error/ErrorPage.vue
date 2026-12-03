@@ -49,6 +49,7 @@ const goBack = () =>
   <div class="mx-auto flex max-w-xl flex-col gap-6 pb-6">
     <Head :title="`${status} ${title}`" />
     <AppCard
+      block="bedrock"
       :title="title"
       :icon="presentation.icon"
       :severity="presentation.severity"

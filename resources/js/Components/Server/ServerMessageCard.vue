@@ -23,6 +23,7 @@ function send() {
 </script>
 <template>
   <AppCard
+    block="oak_log"
     :title="Translator.tl('message_to_players')"
     icon="campaign"
     data-server-message

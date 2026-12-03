@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BlockName } from '@/objects/Blocks'
 import Chart from 'primevue/chart'
 import Skeleton from 'primevue/skeleton'
 import { computed } from 'vue'
@@ -17,6 +18,8 @@ type Props = {
   title: string
   description?: string
   icon?: string
+  /** The block of its section (see AppCard) */
+  block?: BlockName
   /** What each value is. While labels or series are undefined (they are still loading), a skeleton takes the place of the chart. */
   labels?: string[]
   series?: ChartSeries[]
@@ -49,7 +52,13 @@ const text = computed(() =>
 )
 </script>
 <template>
-  <AppCard :title="title" :description="description" :icon="icon" data-chart>
+  <AppCard
+    :title="title"
+    :description="description"
+    :icon="icon"
+    :block="block"
+    data-chart
+  >
     <Skeleton v-if="loading" height="18rem" />
     <p
       v-else-if="empty"
