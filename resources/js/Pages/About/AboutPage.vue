@@ -69,6 +69,7 @@ const t = (key: string) => Translator.t(`about.${key}`)
       </div>
     </header>
     <AppCard
+      block="grass"
       :title="t('general_title')"
       icon="sports_esports"
       data-about-general
@@ -87,7 +88,12 @@ const t = (key: string) => Translator.t(`about.${key}`)
         </ul>
       </div>
     </AppCard>
-    <AppCard :title="t('technical_title')" icon="code" data-about-technical>
+    <AppCard
+      block="redstone_ore"
+      :title="t('technical_title')"
+      icon="code"
+      data-about-technical
+    >
       <div class="flex flex-col gap-4">
         <p v-text="t('technical_intro')" />
         <ul class="flex list-disc flex-col gap-2 pl-5">

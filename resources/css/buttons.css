@@ -7,3 +7,20 @@
 .p-button-sm .material-symbols-outlined {
   font-size: 1.25rem;
 }
+
+/*
+ * The filled buttons are blocks of the game: square (see the preset), with a dark outline and a bevel, lit at the
+ * top left and in shadow at the bottom right. Pressed, the bevel turns around, as if the button went in.
+ */
+.p-button:not(.p-button-text, .p-button-link, .p-button-outlined) {
+  box-shadow:
+    inset -2px -3px 0 rgb(0 0 0 / 28%),
+    inset 2px 2px 0 rgb(255 255 255 / 25%),
+    0 0 0 2px rgb(0 0 0 / 75%);
+}
+
+.p-button:not(.p-button-text, .p-button-link, .p-button-outlined, :disabled):active {
+  box-shadow:
+    inset 2px 3px 0 rgb(0 0 0 / 28%),
+    0 0 0 2px rgb(0 0 0 / 75%);
+}

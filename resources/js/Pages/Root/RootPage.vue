@@ -84,6 +84,7 @@ const state = computed(() => {
     </div>
     <ServerPlayersCard :players="overview?.players" />
     <AppChart
+      block="gold_ore"
       type="bar"
       :title="Translator.tl('hours_played_per_month')"
       :description="Translator.tl('last_12_months')"

@@ -33,7 +33,9 @@ test('everybody sees the status of the server, with its edition, players, versio
 
     expect(serverCardState($page))->toBe('online')
         ->and((int) $page->script("document.querySelectorAll('[data-server-field]').length"))->toBe(4)
-        ->and($page->script("document.querySelector('[data-server-status] .logo-mark')?.dataset.state"))->toBe('online');
+        ->and($page->script("document.querySelector('[data-server-status] [data-world-block]')?.dataset.state"))->toBe('online')
+        // The block of its world, the same one the world has in the list of worlds
+        ->and($page->script("document.querySelector('[data-server-status] [data-world-block]')?.dataset.block"))->not->toBe('bedrock');
 
     $page->assertSee('Online')
         ->assertSeeIn('[data-server-edition]', 'Bedrock Edition')
@@ -46,14 +48,15 @@ test('everybody sees the status of the server, with its edition, players, versio
         ->assertNoJavaScriptErrors();
 });
 
-test('a server that does not answer is shown offline, with the lamp off', function () {
+test('a server that does not answer is shown offline, with a block of bedrock instead of its world', function () {
     $this->app->instance(MinecraftServerInterface::class, new BedrockServerService('127.0.0.1', 9, 0.2));
 
     $page = visit(route('dashboard.show', absolute: false));
 
     expect(serverCardState($page))->toBe('offline')
         ->and((int) $page->script("document.querySelectorAll('[data-server-field]').length"))->toBe(0)
-        ->and($page->script("document.querySelector('[data-server-status] .logo-mark')?.dataset.state"))->toBe('offline');
+        ->and($page->script("document.querySelector('[data-server-status] [data-world-block]')?.dataset.state"))->toBe('offline')
+        ->and($page->script("document.querySelector('[data-server-status] [data-world-block]')?.dataset.block"))->toBe('bedrock');
 
     $page->assertSee('Offline')
         ->assertSeeIn('[data-server-edition]', 'Bedrock Edition') // It is still a Bedrock server

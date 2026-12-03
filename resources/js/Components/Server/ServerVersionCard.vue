@@ -78,6 +78,7 @@ async function upgrade() {
 </script>
 <template>
   <AppCard
+    block="diamond_ore"
     :title="Translator.tl('versions')"
     icon="system_update"
     data-server-version

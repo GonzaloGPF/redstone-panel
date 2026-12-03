@@ -4,10 +4,19 @@ import { definePreset } from '@primevue/themes'
 /**
  * Aura with the green of the grass block of Minecraft as the primary color, and zinc surfaces. The red of redstone is
  * only for the logo: as a primary color it was mistaken for the danger buttons. In the light theme the buttons are
- * one shade darker than Aura's (600 instead of 500), so their white text is readable.
+ * one shade darker than Aura's (600 instead of 500), so their white text is readable. Every corner is square, as the
+ * blocks of the game (the bevel of the buttons is in buttons.css).
  */
 const Redstone = definePreset(Aura, {
   primitive: {
+    borderRadius: {
+      none: '0',
+      xs: '0',
+      sm: '0',
+      md: '0',
+      lg: '0',
+      xl: '0',
+    },
     grass: {
       50: '#f3f9ec',
       100: '#e3f1d2',

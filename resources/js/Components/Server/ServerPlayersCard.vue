@@ -22,6 +22,7 @@ function playtime(seconds: number): string {
 </script>
 <template>
   <AppCard
+    block="oak_planks"
     :title="Translator.tl('players_title')"
     icon="groups"
     data-server-players

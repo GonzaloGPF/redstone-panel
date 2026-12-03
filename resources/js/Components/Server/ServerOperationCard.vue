@@ -29,6 +29,7 @@ const running = computed(
 </script>
 <template>
   <AppCard
+    block="redstone_ore"
     :title="Translator.tl('last_operation')"
     icon="build"
     data-server-operation

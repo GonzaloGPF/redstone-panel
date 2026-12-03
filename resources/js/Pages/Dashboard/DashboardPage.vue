@@ -95,22 +95,26 @@ const dailyHours = computed<ChartSeries[] | undefined>(() =>
       <template v-if="isAdmin">
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AppStatCard
+            block="stone"
             :label="Translator.tl('total_users')"
             :value="stats?.users"
             icon="group"
           />
           <AppStatCard
+            block="stone"
             :label="Translator.tl('hours_this_month')"
             :value="stats?.hoursThisMonth"
             :formatter="hours"
             icon="schedule"
           />
           <AppStatCard
+            block="stone"
             :label="Translator.tl('sessions_this_month')"
             :value="stats?.sessionsThisMonth"
             icon="sports_esports"
           />
           <AppStatCard
+            block="stone"
             :label="Translator.tl('current_world_size')"
             :value="stats?.worldSize"
             :formatter="Formatter.bytes"
@@ -118,6 +122,7 @@ const dailyHours = computed<ChartSeries[] | undefined>(() =>
           />
         </section>
         <AppChart
+          block="gold_ore"
           type="bar"
           :title="Translator.tl('hours_played_per_day')"
           :description="Translator.tl('last_30_days')"

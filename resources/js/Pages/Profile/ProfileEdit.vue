@@ -16,6 +16,7 @@ defineProps<Props>()
   <div class="flex flex-col gap-6 pb-6">
     <Head :title="Translator.tl('profile')" />
     <AppCard
+      block="oak_planks"
       :title="Translator.tl('profile_info')"
       :description="Translator.t('help.profile_info')"
       icon="person"
@@ -23,6 +24,7 @@ defineProps<Props>()
       <ProfileForm :must-verify-email="mustVerifyEmail" />
     </AppCard>
     <AppCard
+      block="stone"
       :title="Translator.tl('update_password')"
       :description="Translator.t('help.update_password')"
       icon="lock"

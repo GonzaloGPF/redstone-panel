@@ -3,7 +3,8 @@ import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import { computed } from 'vue'
 import AppCard from '@/Components/Core/AppCard.vue'
-import AppLogoMark from '@/Components/Core/AppLogoMark.vue'
+import AppBlockCube from '@/Components/Core/AppBlockCube.vue'
+import { blockOfWorld } from '@/objects/Blocks'
 import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
 import type { ServerStatus } from '@/types/server'
@@ -29,6 +30,13 @@ const state = computed(() => {
 
   return props.server.online ? 'online' : 'offline'
 })
+
+/** The block of the world being played; bedrock while the server is offline or still being asked */
+const block = computed(() =>
+  props.server?.online && props.server.world
+    ? blockOfWorld(props.server.world)
+    : 'bedrock'
+)
 
 const fields = computed(() => {
   const server = props.server
@@ -59,13 +67,23 @@ const fields = computed(() => {
 </script>
 <template>
   <AppCard
+    block="grass"
     :title="Translator.tl('server_status')"
     icon="dns"
     data-server-status
     :data-state="state"
   >
     <div class="flex items-center gap-4">
-      <AppLogoMark :state="state" class="size-16 shrink-0" />
+      <AppBlockCube
+        :block="block"
+        :title="server?.online ? (server.world ?? undefined) : undefined"
+        :class="[
+          'size-16 shrink-0',
+          { 'motion-safe:animate-pulse': state === 'loading' },
+        ]"
+        :data-state="state"
+        data-world-block
+      />
       <div class="flex min-w-0 flex-col gap-2">
         <template v-if="server">
           <div class="flex flex-wrap items-center gap-2">

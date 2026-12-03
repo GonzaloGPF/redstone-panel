@@ -202,7 +202,7 @@ test('each section of the profile is in its own card', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the account deletion is in a danger zone, a card with a red outline', function () {
+test('the account deletion is in a danger zone, a card with a red outline where the others have a dark one', function () {
     $user = User::factory()->create(['language' => 'en']);
     $this->actingAs($user);
 
@@ -226,8 +226,8 @@ test('the account deletion is in a danger zone, a card with a red outline', func
 
     [$profile, $password, $danger] = $outlines;
 
-    expect($profile['width'])->toEqual(0)
-        ->and($password['width'])->toEqual(0)
+    expect($profile['red'])->toBeLessThan(100)
+        ->and($password['red'])->toBeLessThan(100)
         ->and($danger['danger'])->toBeTrue()
         ->and($danger['width'])->toBeGreaterThan(0.0)
         ->and($danger['red'])->toBeGreaterThan(200)

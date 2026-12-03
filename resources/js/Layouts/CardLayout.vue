@@ -3,6 +3,7 @@ import AppAlert from '@/Components/Core/AppAlert.vue'
 import AppToolbar from '@/Components/Core/AppToolbar.vue'
 import Card from 'primevue/card'
 import { Head } from '@inertiajs/vue3'
+import { textureUri, type BlockName } from '@/objects/Blocks'
 import { ActionName } from '@/types/actions'
 
 type Props = {
@@ -15,13 +16,25 @@ type Props = {
   actions?: ActionName[]
   prependActions?: ActionName[]
   iconOnly?: boolean
+  /** The block of the strip on top of the card, as AppCard has it */
+  block?: BlockName
 }
 
 defineEmits(['view', 'create', 'edit', 'delete', 'restore', 'download', 'back'])
-withDefaults(defineProps<Props>(), { iconOnly: true })
+withDefaults(defineProps<Props>(), { iconOnly: true, block: 'grass' })
 </script>
 <template>
-  <Card>
+  <Card
+    class="overflow-hidden border-2 border-surface-700 shadow-none dark:border-surface-950"
+    :data-block="block"
+  >
+    <template #header>
+      <div
+        class="h-3 [image-rendering:pixelated]"
+        :style="{ backgroundImage: textureUri(block), backgroundSize: '3rem' }"
+        data-card-strip
+      />
+    </template>
     <template #title>
       <Head v-if="!withoutHead" :title="title" />
       <AppToolbar

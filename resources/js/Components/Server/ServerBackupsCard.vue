@@ -62,6 +62,7 @@ async function restore(backup: Backup) {
 </script>
 <template>
   <AppCard
+    block="bricks"
     :title="Translator.tl('backups')"
     icon="inventory_2"
     data-server-backups
