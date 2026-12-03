@@ -136,6 +136,7 @@ return [
     'gamertag_hint' => 'Your Xbox gamertag, to join the server.',
     'without_account' => 'No account',
     'link_player' => 'Link player',
+    'search_user' => 'Search or choose a user',
     'link_player_help' => ':player joins the server with the account you choose, which takes their gamertag. Without an account, they are unlinked.',
     'blocked_in_game' => 'Blocked in the game',
     'help_game_blocked' => 'They cannot join the server, but can use the panel.',

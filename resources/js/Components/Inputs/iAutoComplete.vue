@@ -16,12 +16,22 @@ const options = ref({
   params: props.params,
   urlAttribute: props.urlAttribute,
 })
-const { loading, items, selectedItems } = useAutoComplete(
+const { loading, items, selectedItems, searchAll } = useAutoComplete(
   iValue,
   model,
   search,
   options
 )
+
+// The button of the dropdown searches nothing: it lists the first items, as they are
+const onComplete = (query: string) => {
+  if (query.trim()) {
+    search.value = query
+  } else {
+    search.value = ''
+    searchAll()
+  }
+}
 
 watch(iValue, (value) => {
   emits('update:modelValue', value)
@@ -50,7 +60,8 @@ defineExpose({
       :class="{ required }"
       :name="iName"
       :show-clear="clearable"
-      @complete="search = $event.query"
+      :dropdown="dropdown"
+      @complete="onComplete($event.query)"
     />
   </InputLayout>
 </template>

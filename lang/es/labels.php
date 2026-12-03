@@ -136,6 +136,7 @@ return [
     'gamertag_hint' => 'Tu gamertag de Xbox, para entrar al servidor.',
     'without_account' => 'Sin cuenta',
     'link_player' => 'Vincular jugador',
+    'search_user' => 'Busca o elige un usuario',
     'link_player_help' => ':player entra al servidor con la cuenta que elijas, y su gamertag pasa a ser el de ella. Sin cuenta, se desvincula.',
     'blocked_in_game' => 'Bloqueado en el juego',
     'help_game_blocked' => 'No puede entrar al servidor; al panel, sí.',

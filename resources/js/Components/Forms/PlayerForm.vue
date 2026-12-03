@@ -58,6 +58,8 @@ const onSubmit = () => {
       name="user_id"
       model="user"
       src="user"
+      :placeholder="Translator.tl('search_user')"
+      dropdown
       clearable
       fluid
     />

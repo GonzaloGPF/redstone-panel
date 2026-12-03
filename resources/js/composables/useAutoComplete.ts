@@ -90,6 +90,13 @@ export default (
     { immediate: true }
   )
 
+  /**
+   * The first items of the model, without any search: what the button of the autocomplete shows.
+   */
+  function searchAll() {
+    makeRequest(model.value, { ...(options.value.params || {}) }, true)
+  }
+
   async function makeRequest(model?: string, params = {}, force = false) {
     if (!model) {
       return
@@ -112,6 +119,7 @@ export default (
     items,
     selectedItems,
     selectionIcon,
+    searchAll,
   }
 }
 
