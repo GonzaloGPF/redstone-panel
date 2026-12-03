@@ -64,6 +64,12 @@ class FakeServerService implements MinecraftServerInterface
             'maxPlayers' => 10,
             'allowCheats' => false,
             'viewDistance' => 32,
+            'serverName' => 'RedstonePanel demo',
+            'forceGameMode' => false,
+            'tickDistance' => 4,
+            'playerIdleTimeout' => 30,
+            'defaultPlayerPermissionLevel' => 'member',
+            'texturepackRequired' => false,
         ];
     }
 

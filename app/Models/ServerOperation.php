@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property ServerOperationTypes $type
  * @property string $target
+ * @property ?array<string, string> $payload
  * @property UpgradeStatuses $status
  * @property ?list<array{at: string, message: string}> $log
  * @property ?Carbon $started_at
@@ -33,6 +34,7 @@ class ServerOperation extends Model implements HasCreatedByInterface
     protected $fillable = [
         'type',
         'target',
+        'payload',
         'status',
         'log',
         'started_at',
@@ -44,6 +46,7 @@ class ServerOperation extends Model implements HasCreatedByInterface
         return [
             'type' => ServerOperationTypes::class,
             'status' => UpgradeStatuses::class,
+            'payload' => 'array',
             'log' => 'array',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',

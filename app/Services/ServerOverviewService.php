@@ -78,6 +78,16 @@ class ServerOverviewService
     }
 
     /**
+     * The settings of the game: in the dashboard, for the admins, to edit them.
+     *
+     * @return GameSettings
+     */
+    public function settings(): array
+    {
+        return $this->installation()['settings'];
+    }
+
+    /**
      * The world the server plays, if it is installed in this machine.
      *
      * @return World|null

@@ -3,6 +3,7 @@
 use App\Enums\ServerOperationTypes;
 use App\Enums\UpgradeStatuses;
 use App\Models\ServerOperation;
+use App\Models\User;
 use App\Services\Minecraft\BedrockOperationService;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
@@ -256,4 +257,44 @@ it('lets the server save again when the save never gets ready, without a backup'
         ->and(last($server->commands))->toBe('save resume')
         ->and(File::files($this->backups))->toHaveCount(count($before))
         ->and($this->compressed)->toBeNull();
+});
+
+it('writes the new settings, keeping the rest of server.properties, after warning the players in the language of the admin', function () {
+    fakeOperationCommands();
+    $server = fakeServer(['online' => true, 'startedAt' => now()->addMinute()->toIso8601String()]);
+    config(['minecraft.restart_warning' => 15]);
+    File::put("{$this->server}/server.properties", "# The name\nserver-name=GuadalCraft\nlevel-name=GuadalCraft\ndifficulty=easy\n");
+    $operation = ServerOperation::factory()->create([
+        'type' => ServerOperationTypes::UPDATE_SETTINGS,
+        'target' => 'server.properties',
+        'payload' => ['difficulty' => 'hard', 'tick-distance' => '6'],
+        'created_by' => User::factory()->create(['language' => 'es'])->id,
+    ]);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        ->and(serverProperties())->toBe("# The name\nserver-name=GuadalCraft\nlevel-name=GuadalCraft\ndifficulty=hard\ntick-distance=6\n")
+        ->and($server->said)->toBe(['El servidor se reiniciará en 15 segundos para aplicar cambios.']);
+
+    Sleep::assertSlept(fn ($duration) => (int) $duration->totalSeconds === 15);
+    expectSystemctl('stop', 1);
+    expectSystemctl('start', 1);
+});
+
+it('puts server.properties back when the server does not start with the new settings', function () {
+    fakeOperationCommands();
+    $server = fakeServer(['online' => false, 'startedAt' => null]);
+    $operation = ServerOperation::factory()->create([
+        'type' => ServerOperationTypes::UPDATE_SETTINGS,
+        'target' => 'server.properties',
+        'payload' => ['max-players' => '30'],
+    ]);
+
+    app(BedrockOperationService::class)->run($operation);
+
+    expect($operation->fresh()->status)->toBe(UpgradeStatuses::FAILED)
+        ->and(serverProperties())->toBe("server-name=GuadalCraft\nlevel-name=GuadalCraft\nmax-players=10\n")
+        // An offline server has nobody to warn
+        ->and($server->said)->toBe([]);
 });

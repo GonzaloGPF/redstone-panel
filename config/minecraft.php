@@ -103,6 +103,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Restart warning
+    |--------------------------------------------------------------------------
+    |
+    | Seconds the players are given, after a warning in the chat, before the server restarts to read new settings.
+    | 0 restarts it without warning.
+    |
+    */
+
+    'restart_warning' => (int) env('MINECRAFT_RESTART_WARNING', 15),
+
+    /*
+    |--------------------------------------------------------------------------
     | Releases
     |--------------------------------------------------------------------------
     |

@@ -31,5 +31,22 @@ return [
         'switch_world' => 'World switch',
         'backup' => 'Backup',
         'restore_backup' => 'Backup restore',
+        'update_settings' => 'Settings change',
+    ],
+    'game_modes' => [
+        'survival' => 'Survival',
+        'creative' => 'Creative',
+        'adventure' => 'Adventure',
+    ],
+    'difficulties' => [
+        'peaceful' => 'Peaceful',
+        'easy' => 'Easy',
+        'normal' => 'Normal',
+        'hard' => 'Hard',
+    ],
+    'player_permission_levels' => [
+        'visitor' => 'Visitor',
+        'member' => 'Member',
+        'operator' => 'Operator',
     ],
 ];

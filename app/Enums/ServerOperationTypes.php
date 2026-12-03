@@ -16,4 +16,7 @@ enum ServerOperationTypes: string
 
     /** A backup of a world, with the server playing it or not: the target is the folder of the world */
     case BACKUP = 'backup';
+
+    /** New settings in server.properties, which the server reads when it starts: the payload has them */
+    case UPDATE_SETTINGS = 'update_settings';
 }

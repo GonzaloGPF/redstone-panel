@@ -34,6 +34,12 @@ export type GameSettings = {
   maxPlayers: number | null
   allowCheats: boolean | null
   viewDistance: number | null
+  serverName: string | null
+  forceGameMode: boolean | null
+  tickDistance: number | null
+  playerIdleTimeout: number | null
+  defaultPlayerPermissionLevel: string | null
+  texturepackRequired: boolean | null
 }
 
 export type Backup = {

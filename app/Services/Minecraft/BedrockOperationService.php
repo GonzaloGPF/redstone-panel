@@ -36,6 +36,7 @@ class BedrockOperationService
     public function __construct(
         private readonly BedrockControlService $control,
         private readonly MinecraftServerInterface $server,
+        private readonly ServerPropertiesService $properties,
     ) {}
 
     public function run(ServerOperation $operation): void
@@ -47,6 +48,7 @@ class BedrockOperationService
                 ServerOperationTypes::SWITCH_WORLD => $this->switchWorld($operation),
                 ServerOperationTypes::RESTORE_BACKUP => $this->restoreBackup($operation),
                 ServerOperationTypes::BACKUP => $this->backup($operation),
+                ServerOperationTypes::UPDATE_SETTINGS => $this->updateSettings($operation),
             };
         } catch (Throwable $exception) {
             $operation->addLog('Error: '.$exception->getMessage());
@@ -301,6 +303,58 @@ class BedrockOperationService
                 $operation->addLog('Deleting the old backup '.basename($file));
                 File::delete($file);
             });
+    }
+
+    /**
+     * Writes the new settings in server.properties, which the server reads when it starts: the players are warned
+     * in the chat before it restarts. When it does not start with them, the file is put back as it was.
+     */
+    private function updateSettings(ServerOperation $operation): bool
+    {
+        $file = $this->serverPath('server.properties');
+        $previous = File::exists($file) ? File::get($file) : null;
+
+        $this->warnOfRestart($operation);
+
+        return $this->whileStopped(
+            $operation,
+            change: function () use ($operation, $file) {
+                $operation->addLog('Writing server.properties: '.implode(', ', array_keys($operation->payload ?? [])));
+                $this->properties->write($file, $operation->payload ?? []);
+            },
+            undo: function () use ($file, $previous) {
+                if ($previous === null) {
+                    File::delete($file);
+                } else {
+                    File::put($file, $previous);
+                }
+            },
+        );
+    }
+
+    /**
+     * Tells the players in the chat that the server is about to restart, and gives them some seconds. A server that
+     * does not play or has no console restarts without warning.
+     */
+    private function warnOfRestart(ServerOperation $operation): void
+    {
+        $seconds = config()->integer('minecraft.restart_warning');
+
+        if ($seconds <= 0 || ! $this->server->status()['online']) {
+            return;
+        }
+
+        try {
+            // In the language of the admin who changed the settings: the queue has no one of its own
+            $this->server->say(__('labels.restart_warning', ['seconds' => $seconds], $operation->createdBy?->preferredLocale()));
+        } catch (Throwable $exception) {
+            $operation->addLog('The players could not be warned: '.$exception->getMessage());
+
+            return;
+        }
+
+        $operation->addLog("Players warned: restarting in $seconds seconds");
+        Sleep::for($seconds)->seconds();
     }
 
     /**

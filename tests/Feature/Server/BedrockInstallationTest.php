@@ -19,6 +19,11 @@ beforeEach(function () {
         max-players=10
         allow-cheats=false
         view-distance=32
+        force-gamemode=true
+        tick-distance=6
+        player-idle-timeout=30
+        default-player-permission-level=member
+        texturepack-required=false
         level-name=GuadalCraft
         level-seed=1234567890
         # A comment = with an equal sign
@@ -48,6 +53,12 @@ it('gives only the settings of the game anybody can know', function () {
         'maxPlayers' => 10,
         'allowCheats' => false,
         'viewDistance' => 32,
+        'serverName' => 'GuadalCraft',
+        'forceGameMode' => true,
+        'tickDistance' => 6,
+        'playerIdleTimeout' => 30,
+        'defaultPlayerPermissionLevel' => 'member',
+        'texturepackRequired' => false,
     ]);
 });
 

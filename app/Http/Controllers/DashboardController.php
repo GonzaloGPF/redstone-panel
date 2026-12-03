@@ -19,7 +19,7 @@ class DashboardController extends Controller
      * Statistics are not a listing of entities, so they are not behind the Filter System.
      * The status of the Minecraft server and its backups are for everybody, deferred too; the page polls the status. The admins also get
      * what they need to manage the server, polled with the status: the versions and the last upgrade, the worlds, to
-     * switch them, and the last switch of world or restore, with their logs.
+     * switch them, the settings of the game, to edit them, and the last switch of world or restore, with their logs.
      */
     public function show(DashboardService $dashboard, ServerStatusService $serverStatus, ServerOverviewService $serverOverview, ServerOperationService $operations, PlayerActivityService $activity): Response
     {
@@ -41,6 +41,7 @@ class DashboardController extends Controller
             $props['upgrade'] = Inertia::defer(fn () => $serverOverview->upgrade(), 'server');
             $props['operation'] = Inertia::defer(fn () => $operations->last(), 'server');
             $props['worlds'] = Inertia::defer(fn () => $serverOverview->worlds(), 'worlds');
+            $props['settings'] = Inertia::defer(fn () => $serverOverview->settings(), 'worlds');
         }
 
         return Inertia::render('Dashboard/DashboardPage', $props);
