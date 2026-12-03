@@ -138,7 +138,7 @@ return [
     'link_player' => 'Link player',
     'search_user' => 'Search or choose a user',
     'link_player_help' => ':player joins the server with the account you choose, which takes their gamertag. Without an account, they are unlinked.',
-    'blocked_in_game' => 'Blocked in the game',
+    'blocked_in_game' => 'Blocked',
     'help_game_blocked' => 'They cannot join the server, but can use the panel.',
     'world_exists' => 'There is already a world with that name.',
     'world_create_started' => 'World creation started. The server will warn the players and restart to generate it.',

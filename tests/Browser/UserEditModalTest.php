@@ -192,7 +192,7 @@ test('an admin gives a user a gamertag and a permission, and blocks them in the 
         ->click(EDIT_DIALOG.' button[type="submit"]')
         ->assertDontSee('Edit User')
         ->assertSee('GraceGames')
-        ->assertSee('Blocked in the game')
+        ->assertSee('Blocked')
         ->assertNoJavaScriptErrors();
 
     $this->grace->refresh();

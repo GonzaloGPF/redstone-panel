@@ -5,7 +5,7 @@ use App\Enums\Roles;
 use App\Models\User;
 
 /**
- * Selector of the header of a column of the table, by its position: the expander, Name, Email, Age, Role, Language and Actions.
+ * Selector of the header of a column of the table, by its position: the expander, Name, Email, Role, Language, Gamertag, Blocked and Actions.
  */
 function sortHeader(int $column): string
 {
@@ -46,20 +46,20 @@ function urlSort($page): string
 }
 
 const NAME = 2;
-const AGE = 4;
-const ROLE = 5;
-const ACTIONS = 9;
+const ROLE = 4;
+const GAMERTAG = 6;
+const ACTIONS = 8;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create([
         'name' => 'Ada Admin',
         'language' => Languages::EN,
-        'age' => 30,
+        'gamertag' => 'Miner',
     ]);
 
     // Listed from the newest to the oldest: Cara, Bob and Ada
-    $this->bob = User::factory()->create(['name' => 'Bob Regular', 'role' => Roles::USER, 'age' => 50]);
-    $this->cara = User::factory()->create(['name' => 'Cara Regular', 'role' => Roles::USER, 'age' => 20]);
+    $this->bob = User::factory()->create(['name' => 'Bob Regular', 'role' => Roles::USER, 'gamertag' => 'Zombie']);
+    $this->cara = User::factory()->create(['name' => 'Cara Regular', 'role' => Roles::USER, 'gamertag' => 'Archer']);
 
     $this->actingAs($this->admin);
 });
@@ -72,7 +72,7 @@ test('every column with a field is sortable, but the actions', function () {
     $sortable = $page->script("document.querySelectorAll('.p-datatable-thead th[data-p-sortable-column=\"true\"]').length");
     $actionsSortable = $page->script("document.querySelector('.p-datatable-thead th:nth-child(".ACTIONS.")').getAttribute('data-p-sortable-column')");
 
-    expect($sortable)->toBe(7)
+    expect($sortable)->toBe(6)
         ->and($actionsSortable)->not->toBe('true');
 });
 
@@ -89,21 +89,21 @@ test('clicking a column sorts, clicking again reverses and a third click removes
 
     expectRows($page, 3);
 
-    $page->click(sortHeader(AGE))
-        ->assertQueryStringHas('sort', 'age|asc')
-        ->assertAttribute(sortHeader(AGE), 'aria-sort', 'ascending');
+    $page->click(sortHeader(GAMERTAG))
+        ->assertQueryStringHas('sort', 'gamertag|asc')
+        ->assertAttribute(sortHeader(GAMERTAG), 'aria-sort', 'ascending');
 
-    expectNames($page, 'Cara Regular,Ada Admin,Bob Regular'); // 20, 30 and 50
+    expectNames($page, 'Cara Regular,Ada Admin,Bob Regular'); // Archer, Miner and Zombie
 
-    $page->click(sortHeader(AGE))
-        ->assertQueryStringHas('sort', 'age|desc')
-        ->assertAttribute(sortHeader(AGE), 'aria-sort', 'descending');
+    $page->click(sortHeader(GAMERTAG))
+        ->assertQueryStringHas('sort', 'gamertag|desc')
+        ->assertAttribute(sortHeader(GAMERTAG), 'aria-sort', 'descending');
 
     expectNames($page, 'Bob Regular,Ada Admin,Cara Regular');
 
-    $page->click(sortHeader(AGE))
+    $page->click(sortHeader(GAMERTAG))
         ->assertQueryStringMissing('sort')
-        ->assertAttribute(sortHeader(AGE), 'aria-sort', 'none')
+        ->assertAttribute(sortHeader(GAMERTAG), 'aria-sort', 'none')
         ->assertNoJavaScriptErrors();
 
     expectNames($page, 'Cara Regular,Bob Regular,Ada Admin'); // The default order again
@@ -114,12 +114,12 @@ test('sorting by another column replaces the sort', function () {
 
     expectRows($page, 3);
 
-    $page->click(sortHeader(AGE))
-        ->assertQueryStringHas('sort', 'age|asc')
+    $page->click(sortHeader(GAMERTAG))
+        ->assertQueryStringHas('sort', 'gamertag|asc')
         ->click(sortHeader(NAME))
         ->assertQueryStringHas('sort', 'name|asc')
         ->assertAttribute(sortHeader(NAME), 'aria-sort', 'ascending')
-        ->assertAttribute(sortHeader(AGE), 'aria-sort', 'none');
+        ->assertAttribute(sortHeader(GAMERTAG), 'aria-sort', 'none');
 
     expectNames($page, 'Ada Admin,Bob Regular,Cara Regular');
 
@@ -139,11 +139,11 @@ test('a column with a chip, as the role, is sorted by its value', function () {
 });
 
 test('the sort is read from the url query', function () {
-    $page = visit(route('users.index', ['sort' => 'age|desc'], false));
+    $page = visit(route('users.index', ['sort' => 'gamertag|desc'], false));
 
     expectNames($page, 'Bob Regular,Ada Admin,Cara Regular');
 
-    $page->assertAttribute(sortHeader(AGE), 'aria-sort', 'descending')
+    $page->assertAttribute(sortHeader(GAMERTAG), 'aria-sort', 'descending')
         ->assertNoJavaScriptErrors();
 });
 
@@ -152,19 +152,19 @@ test('an invalid sort in the url is ignored', function (string $sort) {
 
     expectNames($page, 'Cara Regular,Bob Regular,Ada Admin');
 
-    $page->assertAttribute(sortHeader(AGE), 'aria-sort', 'none')
+    $page->assertAttribute(sortHeader(GAMERTAG), 'aria-sort', 'none')
         ->assertNoJavaScriptErrors();
-})->with(['unknown column' => ['nope|asc'], 'unknown direction' => ['age|sideways'], 'without direction' => ['age']]);
+})->with(['unknown column' => ['nope|asc'], 'unknown direction' => ['gamertag|sideways'], 'without direction' => ['gamertag']]);
 
 test('sorting goes back to the first page and keeps the page size', function () {
-    User::factory(30)->create(['age' => 60]);
+    User::factory(30)->create();
 
     $page = visit(route('users.index', ['page' => 2, 'perPage' => 10], false));
 
     expectRows($page, 10);
 
-    $page->click(sortHeader(AGE))
-        ->assertQueryStringHas('sort', 'age|asc')
+    $page->click(sortHeader(GAMERTAG))
+        ->assertQueryStringHas('sort', 'gamertag|asc')
         ->assertQueryStringMissing('page')
         ->assertQueryStringHas('perPage', '10');
 
@@ -217,15 +217,15 @@ test('the sort and the filters are kept when the other one changes', function ()
 });
 
 test('the sort is kept when changing the page', function () {
-    User::factory(30)->create(['age' => 60]);
+    User::factory(30)->create();
 
-    $page = visit(route('users.index', ['sort' => 'age|desc'], false));
+    $page = visit(route('users.index', ['sort' => 'gamertag|desc'], false));
 
     expectRows($page, 25);
 
     $page->click('.p-datatable-paginator-bottom .p-paginator-next')
         ->assertQueryStringHas('page', '2')
-        ->assertQueryStringHas('sort', 'age|desc')
+        ->assertQueryStringHas('sort', 'gamertag|desc')
         ->assertNoJavaScriptErrors();
 
     expectRows($page, 8);

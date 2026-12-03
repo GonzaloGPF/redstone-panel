@@ -157,7 +157,7 @@ return [
         'player_idle_timeout' => 'minutos de inactividad',
         'gamertag' => 'gamertag',
         'game_permission' => 'permiso en el juego',
-        'game_blocked' => 'bloqueado en el juego',
+        'game_blocked' => 'bloqueado',
         'allow_list' => 'solo jugadores del panel',
         'linked' => 'con cuenta',
         'last_seen_at' => 'última vez',
