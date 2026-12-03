@@ -48,7 +48,7 @@ function urlSort($page): string
 const NAME = 2;
 const AGE = 4;
 const ROLE = 5;
-const ACTIONS = 7;
+const ACTIONS = 9;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create([
@@ -72,7 +72,7 @@ test('every column with a field is sortable, but the actions', function () {
     $sortable = $page->script("document.querySelectorAll('.p-datatable-thead th[data-p-sortable-column=\"true\"]').length");
     $actionsSortable = $page->script("document.querySelector('.p-datatable-thead th:nth-child(".ACTIONS.")').getAttribute('data-p-sortable-column')");
 
-    expect($sortable)->toBe(5)
+    expect($sortable)->toBe(7)
         ->and($actionsSortable)->not->toBe('true');
 });
 

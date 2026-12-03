@@ -61,7 +61,7 @@ test('the table has the columns of the page, with no id, and the actions are ren
     $headers = $page->script("[...document.querySelectorAll('.p-datatable-column-title')].map(e => e.textContent.trim()).join(',')");
     $buttons = $page->script("[...document.querySelectorAll('.p-datatable-tbody > tr:first-child td:last-child button')].map(e => e.getAttribute('aria-label') + '|' + e.textContent.trim()).join(',')");
 
-    expect($headers)->toBe('Name,Email,Gamertag,Blocked In The Game,Age,Role,Language,Actions')
+    expect($headers)->toBe('Name,Email,Age,Role,Language,Gamertag,Blocked In The Game,Actions')
         ->and($buttons)->toBe('View|visibility,Edit|edit,Delete|delete');
 });
 
