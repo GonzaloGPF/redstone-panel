@@ -303,7 +303,7 @@ test('the cards and the chart are a pulsing skeleton until the statistics arrive
 
     $skeletons = fn () => (int) $page->script("document.querySelectorAll('.p-skeleton').length");
 
-    expect($skeletons())->toBe(17) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 of the game, the 4 cards, the chart and the 2 of the worlds
+    expect($skeletons())->toBe(18) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 of the game, the 4 cards, the chart, the 2 of the worlds and the 1 of the trash
         ->and(array_column(statCards($page), 'value'))->each->toBeNull()
         ->and(chartPaint($page)['painted'])->toBe(0);
 
@@ -420,6 +420,69 @@ test('an admin edits the settings of the server in a form with the current ones,
         ->assertNoJavaScriptErrors();
 });
 
+test('an admin creates a world with a name and a seed, and confirms the restart', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->click('[data-new-world] button')
+        ->type('[data-world-create-form] input[name="name"]', 'Desert run')
+        ->type('[data-world-create-form] input[name="seed"]', '-42')
+        ->click('[data-world-create-form] button[type="submit"]')
+        ->assertSee('restart and generate the world Desert run')
+        ->click('.p-dialog:not(:has([data-world-create-form])) button:has-text("Create and restart")')
+        ->assertSee('The demo server cannot be touched.') // The fake server of the tests
+        ->assertNoJavaScriptErrors();
+});
+
+test('the .mcworld an admin chooses to import is sent with the form', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $world = sys_get_temp_dir().'/Island.mcworld';
+    file_put_contents($world, 'a world');
+
+    $page->click('[data-import-world] button')
+        ->assertSeeIn('[data-world-import-form] [data-file-name]', 'No file chosen')
+        ->attach('[data-world-import-form] input[type="file"]', $world)
+        ->assertSeeIn('[data-world-import-form] [data-file-name]', 'Island.mcworld');
+
+    recordRequests($page);
+
+    $page->click('[data-world-import-form] button[type="submit"]')
+        ->assertNoJavaScriptErrors();
+
+    $request = sentRequest($page);
+
+    expect($request['method'])->toBe('POST')
+        ->and($request['url'])->toEndWith('/admin/server/world-imports')
+        ->and($request['body']['world'])->toBe('file:Island.mcworld');
+
+    unlink($world);
+});
+
+test('an admin moves a world to the trash and takes one out of it, which says when it is deleted for good', function () {
+    $this->travelTo('2026-12-03 10:00:00');
+
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->assertSeeIn('[data-trashed-world]', 'Old island')
+        ->assertSeeIn('[data-trashed-world] [data-purged-at]', 'Deleted for good on')
+        ->assertMissing('[data-world][data-current="true"] [data-trash-world]')
+        ->click('[data-world][data-current="false"] [data-trash-world] button')
+        ->assertSee('You can restore it for 30 days')
+        ->click('.p-dialog button:has-text("To the trash")')
+        ->assertSee('The demo server cannot be touched.')
+        ->click('[data-restore-world] button')
+        ->assertSee('The world Old island goes back to the worlds of the server.')
+        ->click('.p-dialog button:has-text("Restore")')
+        ->assertSee('The demo server cannot be touched.')
+        ->assertNoJavaScriptErrors();
+});
+
 test('the rest of the users do not get what manages the server', function () {
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
 
@@ -431,6 +494,7 @@ test('the rest of the users do not get what manages the server', function () {
         ->assertMissing('[data-restore-backup]')
         ->assertMissing('[data-backup-now]')
         ->assertMissing('[data-edit-settings]')
+        ->assertMissing('[data-world-trash]')
         ->assertNoJavaScriptErrors();
 });
 

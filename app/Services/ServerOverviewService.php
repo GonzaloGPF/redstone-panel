@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
  * @phpstan-import-type World from MinecraftServerInterface
  * @phpstan-import-type GameSettings from MinecraftServerInterface
  * @phpstan-import-type Backup from MinecraftServerInterface
+ * @phpstan-import-type TrashedWorld from MinecraftServerInterface
  *
  * @phpstan-type Versions array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool}
  * @phpstan-type PlayerSummary array{name: string, online: bool, playtime: int, lastSeenAt: ?string}
@@ -78,6 +79,16 @@ class ServerOverviewService
     }
 
     /**
+     * The worlds of the trash, the last trashed first: in the dashboard, for the admins, to restore them.
+     *
+     * @return list<TrashedWorld>
+     */
+    public function trashedWorlds(): array
+    {
+        return $this->installation()['trash'];
+    }
+
+    /**
      * The settings of the game: in the dashboard, for the admins, to edit them.
      *
      * @return GameSettings
@@ -98,18 +109,19 @@ class ServerOverviewService
     }
 
     /**
-     * What the disk of the server has: worlds, settings and backups, kept for a minute, as the worlds are measured
+     * What the disk of the server has: worlds, settings, backups and the trash, kept for a minute, as the worlds are measured
      * file by file.
      *
-     * @return array{worlds: list<World>, settings: GameSettings, backups: list<Backup>}
+     * @return array{worlds: list<World>, settings: GameSettings, backups: list<Backup>, trash: list<TrashedWorld>}
      */
     private function installation(): array
     {
-        /** @var array{worlds: list<World>, settings: GameSettings, backups: list<Backup>} */
+        /** @var array{worlds: list<World>, settings: GameSettings, backups: list<Backup>, trash: list<TrashedWorld>} */
         return Cache::remember(self::INSTALLATION_CACHE_KEY, self::INSTALLATION_TTL, fn () => [
             'worlds' => $this->server->worlds(),
             'settings' => $this->server->settings(),
             'backups' => $this->server->backups(),
+            'trash' => $this->server->trashedWorlds(),
         ]);
     }
 

@@ -9,6 +9,7 @@ import ServerMessageCard from '@/Components/Server/ServerMessageCard.vue'
 import ServerOperationCard from '@/Components/Server/ServerOperationCard.vue'
 import ServerStatusCard from '@/Components/Server/ServerStatusCard.vue'
 import ServerVersionCard from '@/Components/Server/ServerVersionCard.vue'
+import ServerWorldTrashCard from '@/Components/Server/ServerWorldTrashCard.vue'
 import ServerWorldsCard from '@/Components/Server/ServerWorldsCard.vue'
 import useAuth from '@/composables/useAuth'
 import { Formatter } from '@/objects/Formatter'
@@ -22,23 +23,27 @@ import type {
   ServerOperation,
   ServerStatus,
   ServerUpgradeState,
+  TrashedWorld,
   World,
 } from '@/types/server'
 
 /**
  * All are deferred: they are undefined until the backend gives them. The statistics are never given to the users
  * that are not admins; the status of the server is for everybody, and it is polled with what only the admins get
- * to manage the server: its upgrade, its worlds, the settings of the game and the last switch of world or restore (null when there was none).
+ * to manage the server: its upgrade, its worlds and their trash, the settings of the game and the last switch of world or restore (null when there was none).
  */
 type Props = {
   server?: ServerStatus
   upgrade?: ServerUpgradeState
   operation?: ServerOperation | null
   worlds?: World[]
+  trash?: TrashedWorld[]
   settings?: GameSettings
   backups?: Backup[]
   stats?: DashboardStats
   hoursByDay?: DailyActivity
+  /** The largest .mcworld the panel takes, in megabytes, and the days a world stays in the trash: for the admins */
+  worldLimits?: { importMax: number; trashDays: number }
 }
 
 // The backend keeps the status for 15 seconds (minecraft.status_ttl): often enough to follow an upgrade
@@ -50,7 +55,15 @@ const { isAdmin } = useAuth()
 
 // A poll that fails (the panel is being deployed, 503) leaves the page as it is: the next one will tell
 usePoll(SERVER_POLL_INTERVAL, {
-  only: ['server', 'upgrade', 'operation', 'worlds', 'settings', 'backups'],
+  only: [
+    'server',
+    'upgrade',
+    'operation',
+    'worlds',
+    'trash',
+    'settings',
+    'backups',
+  ],
   onHttpException: () => false,
 })
 
@@ -139,7 +152,14 @@ const dailyHours = computed<ChartSeries[] | undefined>(() =>
           :series="dailyHours"
           icon="bar_chart"
         />
-        <ServerWorldsCard :worlds="worlds" can-switch :busy="busy" />
+        <ServerWorldsCard
+          :worlds="worlds"
+          can-manage
+          :busy="busy"
+          :import-max="worldLimits?.importMax"
+          :trash-days="worldLimits?.trashDays"
+        />
+        <ServerWorldTrashCard :worlds="trash" :busy="busy" />
       </template>
       <ServerBackupsCard
         :backups="backups"

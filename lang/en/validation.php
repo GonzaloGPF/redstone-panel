@@ -42,6 +42,7 @@ return [
     'ends_with' => 'The :attribute must end with one of the following: :values.',
     'enum' => 'The selected :attribute is invalid.',
     'exists' => 'The selected :attribute is invalid.',
+    'extensions' => 'The :attribute must have one of the following extensions: :values.',
     'file' => 'The :attribute must be a file.',
     'filled' => 'The :attribute field is required.',
     'gt' => [
@@ -154,6 +155,8 @@ return [
         'game_mode' => 'game mode',
         'max_players' => 'max. players',
         'player_idle_timeout' => 'idle minutes',
+        'seed' => 'seed',
+        'world' => 'world file',
         'server_name' => 'server name',
         'texturepack_required' => 'texture packs required',
         'tick_distance' => 'simulation distance',

@@ -99,7 +99,7 @@ it('gives the admins the upgrade of the server, with its log, deferred with the 
                 ->has('upgrade.lastUpgrade.log', 1)));
 });
 
-it('gives the admins the worlds, to switch them, and the last operation in the server, with its log', function () {
+it('gives the admins the worlds, to switch them, the trash of the worlds, and the last operation in the server, with its log', function () {
     $this->signIn();
     ServerOperation::factory()->succeeded()->create(['log' => [['at' => now()->toIso8601String(), 'message' => 'Finished']]]);
 
@@ -114,7 +114,9 @@ it('gives the admins the worlds, to switch them, and the last operation in the s
                 ->has('operation.log', 1))
             ->loadDeferredProps('worlds', fn (Assert $reload) => $reload
                 ->has('worlds', 2)
-                ->where('worlds.0.current', true)));
+                ->where('worlds.0.current', true)
+                ->has('trash', 1)
+                ->where('trash.0.folder', 'Old island')));
 });
 
 it('does not give what manages the server to the rest of the users, even if they ask for it', function () {
@@ -123,8 +125,9 @@ it('does not give what manages the server to the rest of the users, even if they
     $this->get(route('dashboard.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->missing('upgrade')
-            ->reload(only: ['upgrade', 'operation', 'worlds'], callback: fn (Assert $reload) => $reload
+            ->reload(only: ['upgrade', 'operation', 'worlds', 'trash'], callback: fn (Assert $reload) => $reload
                 ->missing('upgrade')
                 ->missing('operation')
-                ->missing('worlds')));
+                ->missing('worlds')
+                ->missing('trash')));
 });

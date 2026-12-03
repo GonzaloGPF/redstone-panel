@@ -19,4 +19,16 @@ enum ServerOperationTypes: string
 
     /** New settings in server.properties, which the server reads when it starts: the payload has them */
     case UPDATE_SETTINGS = 'update_settings';
+
+    /** A new world, which the server generates when it starts with it: the target is its folder, and the payload its seed */
+    case CREATE_WORLD = 'create_world';
+
+    /** A world of a .mcworld file is added to the worlds: the target is the name of the uploaded file */
+    case IMPORT_WORLD = 'import_world';
+
+    /** A world the server does not play goes to the trash: the target is the folder of the world */
+    case TRASH_WORLD = 'trash_world';
+
+    /** A world of the trash goes back to the worlds: the target is its name in the trash */
+    case RESTORE_WORLD = 'restore_world';
 }

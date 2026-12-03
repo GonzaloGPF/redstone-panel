@@ -103,6 +103,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trash and imports
+    |--------------------------------------------------------------------------
+    |
+    | The worlds deleted from the panel go to trash_path, outside the worlds of the server, and are deleted for
+    | good after trash_days. The .mcworld files uploaded to import a world wait in imports_path until the queue
+    | adds them, and can be up to import_max megabytes (PHP and the web server must take them too: see the README).
+    |
+    */
+
+    'trash_path' => env('MINECRAFT_TRASH_PATH', '/home/minecraft/worlds-trash'),
+
+    'trash_days' => (int) env('MINECRAFT_TRASH_DAYS', 30),
+
+    'imports_path' => env('MINECRAFT_IMPORTS_PATH', storage_path('app/private/world-imports')),
+
+    'import_max' => (int) env('MINECRAFT_IMPORT_MAX', 512),
+
+    /*
+    |--------------------------------------------------------------------------
     | Restart warning
     |--------------------------------------------------------------------------
     |

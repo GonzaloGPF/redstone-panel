@@ -32,6 +32,10 @@ return [
         'backup' => 'Copia de seguridad',
         'restore_backup' => 'Restauración de copia',
         'update_settings' => 'Cambio de opciones',
+        'create_world' => 'Creación de mundo',
+        'import_world' => 'Importación de mundo',
+        'trash_world' => 'Mundo a la papelera',
+        'restore_world' => 'Mundo recuperado',
     ],
     'game_modes' => [
         'survival' => 'Supervivencia',

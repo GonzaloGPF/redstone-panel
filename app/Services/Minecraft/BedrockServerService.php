@@ -23,6 +23,7 @@ use RuntimeException;
  * @phpstan-import-type World from MinecraftServerInterface
  * @phpstan-import-type GameSettings from MinecraftServerInterface
  * @phpstan-import-type Backup from MinecraftServerInterface
+ * @phpstan-import-type TrashedWorld from MinecraftServerInterface
  */
 class BedrockServerService implements MinecraftServerInterface
 {
@@ -79,10 +80,9 @@ class BedrockServerService implements MinecraftServerInterface
         return array_values(collect(File::directories($worldsPath))
             ->map(function (string $path) use ($current) {
                 $folder = basename($path);
-                $levelName = "$path/levelname.txt";
 
                 return [
-                    'name' => File::exists($levelName) ? trim(File::get($levelName)) ?: $folder : $folder,
+                    'name' => $this->levelNameIn($path) ?? $folder,
                     'folder' => $folder,
                     'current' => $folder === $current,
                     'size' => $this->directorySize($path),
@@ -91,6 +91,25 @@ class BedrockServerService implements MinecraftServerInterface
             })
             ->sortBy([['current', 'desc'], ['name', 'asc']])
             ->all());
+    }
+
+    /**
+     * The folders of the trash (see WorldTrashService), with the name of their levelname.txt.
+     *
+     * @return list<TrashedWorld>
+     */
+    public function trashedWorlds(): array
+    {
+        $trash = app(WorldTrashService::class);
+
+        return array_map(fn (array $entry) => [
+            'name' => $this->levelNameIn($entry['path']) ?? $entry['folder'],
+            'entry' => $entry['entry'],
+            'folder' => $entry['folder'],
+            'size' => $this->directorySize($entry['path']),
+            'trashedAt' => $entry['trashedAt']->toIso8601String(),
+            'purgedAt' => $trash->purgedAt($entry['trashedAt'])->toIso8601String(),
+        ], $trash->entries());
     }
 
     /**
@@ -177,6 +196,16 @@ class BedrockServerService implements MinecraftServerInterface
         }
 
         fclose($console);
+    }
+
+    /**
+     * The name of the world of a folder, as its levelname.txt says, if it says it.
+     */
+    private function levelNameIn(string $path): ?string
+    {
+        $file = "$path/levelname.txt";
+
+        return File::exists($file) ? trim(File::get($file)) ?: null : null;
     }
 
     /**
