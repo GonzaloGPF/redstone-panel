@@ -132,6 +132,7 @@ class BedrockServerService implements MinecraftServerInterface
             'playerIdleTimeout' => isset($properties['player-idle-timeout']) ? (int) $properties['player-idle-timeout'] : null,
             'defaultPlayerPermissionLevel' => $properties['default-player-permission-level'] ?? null,
             'texturepackRequired' => isset($properties['texturepack-required']) ? $properties['texturepack-required'] === 'true' : null,
+            'allowList' => isset($properties['allow-list']) ? $properties['allow-list'] === 'true' : null,
         ];
     }
 

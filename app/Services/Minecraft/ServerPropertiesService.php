@@ -27,6 +27,7 @@ class ServerPropertiesService
         'player_idle_timeout' => 'player-idle-timeout',
         'default_player_permission_level' => 'default-player-permission-level',
         'texturepack_required' => 'texturepack-required',
+        'allow_list' => 'allow-list',
     ];
 
     /**

@@ -188,6 +188,7 @@ function settingsForm(array $changes = []): array
         'player_idle_timeout' => 0,
         'default_player_permission_level' => 'member',
         'texturepack_required' => 0,
+        'allow_list' => 1,
     ], $changes);
 }
 
@@ -211,6 +212,7 @@ it('lets an admin change the settings of the server, which restarts in the queue
             'player-idle-timeout' => '0',
             'default-player-permission-level' => 'member',
             'texturepack-required' => 'false',
+            'allow-list' => 'true',
         ])
         ->and(session('flash_message_data'))->toBe(['message' => tl('settings_update_started'), 'type' => 'success']);
 

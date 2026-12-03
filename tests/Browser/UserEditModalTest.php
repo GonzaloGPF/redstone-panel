@@ -2,6 +2,7 @@
 
 use App\Enums\Currencies;
 use App\Enums\Languages;
+use App\Enums\PlayerPermissionLevels;
 use App\Enums\Roles;
 use App\Models\User;
 
@@ -176,4 +177,27 @@ test('an age of zero is a value, not an empty field', function () {
         ->assertNoJavaScriptErrors();
 
     expect($this->grace->fresh()->age)->toBe(0);
+});
+
+test('an admin gives a user a gamertag and a permission, and blocks them in the game', function () {
+    $page = visit(route('users.index', absolute: false));
+
+    $page->assertSee('Grace Hopper')
+        ->click(rowAction(1, 'Edit'))
+        ->fill(EDIT_DIALOG.' input[name="gamertag"]', 'GraceGames')
+        ->click(EDIT_DIALOG.' [name="game_permission"]')
+        ->click('li[aria-label="Operator"]')
+        ->click(EDIT_DIALOG.' [name="game_blocked"]')
+        ->click('li[aria-label="Yes"]')
+        ->click(EDIT_DIALOG.' button[type="submit"]')
+        ->assertDontSee('Edit User')
+        ->assertSee('GraceGames')
+        ->assertSee('Blocked in the game')
+        ->assertNoJavaScriptErrors();
+
+    $this->grace->refresh();
+
+    expect($this->grace->gamertag)->toBe('GraceGames')
+        ->and($this->grace->game_permission)->toBe(PlayerPermissionLevels::OPERATOR)
+        ->and($this->grace->game_blocked_at)->not->toBeNull();
 });

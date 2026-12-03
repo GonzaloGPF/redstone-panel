@@ -53,6 +53,8 @@ export type GameSettings = {
   playerIdleTimeout: number | null
   defaultPlayerPermissionLevel: string | null
   texturepackRequired: boolean | null
+  /** Only the users of the panel with a gamertag can join */
+  allowList: boolean | null
 }
 
 export type Backup = {

@@ -18,6 +18,7 @@ const { form } = useForm({
   email: user.value?.email,
   language: user.value?.language,
   currency: user.value?.currency,
+  gamertag: user.value?.gamertag ?? undefined,
   avatar: null as File | null,
   remove_avatar: false,
 })
@@ -27,7 +28,10 @@ const onSubmit = () => {
     .transform((data) => ({ ...data, _method: 'put' }))
     .post(route('profile.update'), {
       onSuccess: ({ props }) => {
-        form.defaults(props.auth.user)
+        form.defaults({
+          ...props.auth.user,
+          gamertag: props.auth.user.gamertag ?? undefined,
+        })
         form.reset('avatar', 'remove_avatar')
         Translator.setLocale(props.auth.user.language)
       },
@@ -77,6 +81,12 @@ const onSubmit = () => {
       :error="form.errors.currency"
       name="currency"
       src="currencies"
+    />
+    <iText
+      v-model="form.gamertag"
+      :error="form.errors.gamertag"
+      :hint="Translator.tl('gamertag_hint')"
+      name="gamertag"
     />
   </AppForm>
 </template>

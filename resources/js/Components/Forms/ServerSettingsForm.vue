@@ -31,6 +31,7 @@ const { form } = useForm({
   default_player_permission_level:
     props.settings.defaultPlayerPermissionLevel ?? undefined,
   texturepack_required: props.settings.texturepackRequired ?? false,
+  allow_list: props.settings.allowList ?? false,
 })
 
 const secondaryButton = {
@@ -151,6 +152,14 @@ const onSubmit = async () => {
         :error="form.errors.texturepack_required"
         :hint="Translator.tl('help_texturepack_required')"
         name="texturepack_required"
+        required
+        fluid
+      />
+      <iBoolean
+        v-model="form.allow_list"
+        :error="form.errors.allow_list"
+        :hint="Translator.tl('help_allow_list')"
+        name="allow_list"
         required
         fluid
       />

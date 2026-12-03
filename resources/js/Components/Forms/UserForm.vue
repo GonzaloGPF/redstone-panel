@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppForm from '@/Components/Core/AppForm.vue'
+import iBoolean from '@/Components/Inputs/iBoolean.vue'
 import iImage from '@/Components/Inputs/iImage.vue'
 import iNumber from '@/Components/Inputs/iNumber.vue'
 import iSelect from '@/Components/Inputs/iSelect.vue'
@@ -23,6 +24,9 @@ const { form } = useForm({
   currency: props.user?.currency ?? (undefined as string | undefined),
   avatar: null as File | null,
   remove_avatar: false,
+  gamertag: props.user?.gamertag ?? '',
+  game_permission: props.user?.game_permission ?? 'member',
+  game_blocked: !!props.user?.game_blocked_at,
 })
 
 const secondaryButton = {
@@ -115,6 +119,27 @@ const onSubmit = () => {
       :error="form.errors.currency"
       name="currency"
       src="currencies"
+      fluid
+    />
+    <iText
+      v-model="form.gamertag"
+      :error="form.errors.gamertag"
+      name="gamertag"
+      fluid
+    />
+    <iSelect
+      v-model="form.game_permission"
+      :error="form.errors.game_permission"
+      name="game_permission"
+      src="player_permission_levels"
+      required
+      fluid
+    />
+    <iBoolean
+      v-model="form.game_blocked"
+      :error="form.errors.game_blocked"
+      :hint="Translator.tl('help_game_blocked')"
+      name="game_blocked"
       fluid
     />
   </AppForm>

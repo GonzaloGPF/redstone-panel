@@ -83,6 +83,7 @@ class FakeServerService implements MinecraftServerInterface
             'playerIdleTimeout' => 30,
             'defaultPlayerPermissionLevel' => 'member',
             'texturepackRequired' => false,
+            'allowList' => false,
         ];
     }
 

@@ -15,6 +15,15 @@ export const userColumns: TableColumn<User>[] = [
     }),
   },
   { field: 'email' },
+  { field: 'gamertag' },
+  {
+    field: 'game_blocked_at',
+    header: 'game_blocked',
+    component: AppChip,
+    props: (user) => ({
+      label: user.game_blocked_at ? Translator.tl('blocked_in_game') : '',
+    }),
+  },
   { field: 'age' },
   {
     field: 'role',

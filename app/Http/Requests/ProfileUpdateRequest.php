@@ -25,6 +25,8 @@ class ProfileUpdateRequest extends FormRequest
             'currency' => [new Enum(Currencies::class)],
             'avatar' => User::fileRules('avatar'),
             'remove_avatar' => ['boolean'],
+            // The users put their own gamertag, so they can join the server; the permission and the block are for the admins
+            'gamertag' => ['nullable', 'string', 'max:20', 'not_regex:/["\x00-\x1F\x7F]/', Rule::unique(User::class)->ignore($this->user()->id)],
         ];
     }
 }

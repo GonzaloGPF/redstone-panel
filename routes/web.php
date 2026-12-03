@@ -4,6 +4,7 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AutoCompleteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LanguageController;
+use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RootController;
 use App\Http\Controllers\ServerBackupController;
@@ -37,6 +38,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin')
         ->group(function () {
             Route::resource('users', UserController::class);
+            Route::resource('players', PlayerController::class)->only(['index', 'update']);
             Route::post('server/upgrades', [ServerUpgradeController::class, 'store'])->name('server-upgrades.store');
             Route::put('server/world', [ServerWorldController::class, 'update'])->name('server-world.update');
             Route::post('server/worlds', [ServerWorldController::class, 'store'])->name('server-worlds.store');
