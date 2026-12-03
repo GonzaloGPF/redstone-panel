@@ -11,9 +11,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  tests:
-    name: Unit, Feature & Browser
+  # The suite is split in shards that run at the same time, each one in its own runner (the repository is public,
+  # so they cost nothing): the browser tests are most of its time.
+  shards:
+    name: Tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     services:
       mysql:
@@ -71,8 +78,16 @@ jobs:
       - name: Install Node dependencies
         run: yarn install --frozen-lockfile --ignore-scripts
 
+      # Only Chromium, from the cache when Playwright has not changed. Its libraries are already in the runner (it
+      # has Google Chrome), so the packages of Ubuntu are not installed: a slow mirror once took 8 minutes.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('yarn.lock') }}
+
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Build frontend assets
         run: yarn build
@@ -84,7 +99,18 @@ jobs:
           done
 
       - name: Run tests
-        run: vendor/bin/pest --compact
+        run: vendor/bin/pest --compact --shard=${{ matrix.shard }}/3
+
+  # The check the branch protection requires: it passes only when every shard passes (a skipped job would count as
+  # a pass, so it always runs and looks at them).
+  tests:
+    name: Unit, Feature & Browser
+    needs: shards
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every shard passed
+        run: test "${{ needs.shards.result }}" = success
 
   deploy:
     name: Deploy
