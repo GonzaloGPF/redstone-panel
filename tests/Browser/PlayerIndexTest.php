@@ -45,3 +45,21 @@ test('an admin links a player to the account they choose, which joins with their
     expect($player->fresh()->user_id)->toBe($grace->id)
         ->and($grace->fresh()->gamertag)->toBe('Stranger');
 });
+
+test('the button of the account lists the users without searching, to choose one', function () {
+    $grace = User::factory()->create(['name' => 'Grace Hopper']);
+    $player = Player::factory()->create(['name' => 'Stranger']);
+
+    $page = visit(route('players.index', absolute: false));
+
+    $page->assertSee('Stranger')
+        ->click(rowAction(1, 'Edit'))
+        ->assertAttribute(PLAYER_DIALOG.' input[name="user_id"]', 'placeholder', 'Search or choose a user')
+        ->click(PLAYER_DIALOG.' .p-autocomplete-dropdown')
+        ->click('.p-autocomplete-option:has-text("Grace Hopper")')
+        ->click(PLAYER_DIALOG.' button[type="submit"]')
+        ->assertSee('Player updated')
+        ->assertNoJavaScriptErrors();
+
+    expect($player->fresh()->user_id)->toBe($grace->id);
+});

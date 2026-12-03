@@ -15,7 +15,6 @@ export const userColumns: TableColumn<User>[] = [
     }),
   },
   { field: 'email' },
-  { field: 'age' },
   {
     field: 'role',
     component: AppChip,

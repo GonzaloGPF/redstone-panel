@@ -83,6 +83,7 @@ export interface AutoCompleteInputProps<
   model?: string
   urlAttribute?: string
   params?: QueryParams
+  dropdown?: boolean
 }
 
 export interface BooleanInputProps extends InputProps {

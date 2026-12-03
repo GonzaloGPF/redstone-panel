@@ -146,7 +146,7 @@ test('the modal can be used again after a creation', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the age is sent to create the user and shown in the list', function () {
+test('the age is sent to create the user', function () {
     $page = visit(route('users.index', absolute: false));
 
     $page->click('Create')
@@ -159,10 +159,6 @@ test('the age is sent to create the user and shown in the list', function () {
         ->assertNoJavaScriptErrors();
 
     expect(User::firstWhere('email', 'grace@example.com')->age)->toBe(85);
-
-    $age = $page->script("[...document.querySelectorAll('.p-datatable-tbody > tr')].map(row => row.children[3].textContent.trim())[0]");
-
-    expect($age)->toBe('85');
 });
 
 test('the age is optional to create a user', function () {
