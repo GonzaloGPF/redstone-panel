@@ -2,7 +2,7 @@ export type LogSource = 'server' | 'panel'
 
 export type LogLevel = 'debug' | 'info' | 'warning' | 'error'
 
-/** An entry of a log: a line, with the ones that follow it in the log of the panel (a trace) as its details */
+/** An entry of a log: a line, with the ones without a prefix that follow it (a trace, a banner) as its details */
 export type LogEntry = {
   /** As the log writes it, if the line says it */
   at: string | null
@@ -18,4 +18,6 @@ export type LogPage = {
   entries: LogEntry[]
   /** The most entries given */
   limit: number
+  /** When it was cleared: what it had until then is no longer given */
+  clearedAt: string | null
 }

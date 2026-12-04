@@ -3,13 +3,15 @@ import { Head, router, usePoll } from '@inertiajs/vue3'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import { debounce } from 'lodash-es'
-import { reactive, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import AppButton from '@/Components/Core/AppButton.vue'
 import AppCard from '@/Components/Core/AppCard.vue'
 import AppEmpty from '@/Components/Core/AppEmpty.vue'
 import iSearch from '@/Components/Inputs/iSearch.vue'
 import iSelect from '@/Components/Inputs/iSelect.vue'
+import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
+import { useConfirm } from '@/stores/confirm'
 import type { InputValue } from '@/types/input'
 import type { LogLevel, LogPage, LogSource } from '@/types/log'
 
@@ -62,6 +64,25 @@ const reload = () =>
 watch(() => [query.source, query.level], reload)
 watch(() => query.search, debounce(reload, SEARCH_DEBOUNCE_MS))
 
+const { showConfirm } = useConfirm()
+const clearing = ref(false)
+
+// What the log has until now is no longer shown; the file is kept
+async function clear() {
+  const confirmed = await showConfirm(Translator.tl('clear_log_confirm'), {
+    okText: Translator.tl('clear_log'),
+  })
+
+  if (!confirmed) return
+
+  router.delete(route('logs.destroy'), {
+    data: { source: query.source },
+    preserveScroll: true,
+    onStart: () => (clearing.value = true),
+    onFinish: () => (clearing.value = false),
+  })
+}
+
 // A poll that fails (the panel is being deployed, 503) leaves the page as it is: the next one will tell
 usePoll(POLL_INTERVAL, { only: ['log'], onHttpException: () => false })
 </script>
@@ -106,23 +127,42 @@ usePoll(POLL_INTERVAL, { only: ['log'], onHttpException: () => false })
             hide-label
             clearable
           />
+          <AppButton
+            v-if="log?.file"
+            :label="Translator.tl('clear_log')"
+            icon="delete_sweep"
+            severity="secondary"
+            outlined
+            size="small"
+            :loading="clearing"
+            data-log-clear
+            @click="clear"
+          />
         </div>
-        <p
-          v-if="log?.file"
-          class="text-xs text-muted-color"
-          data-log-file
-          v-text="
+        <p v-if="log?.file" class="text-xs text-muted-color" data-log-file>
+          {{
             Translator.tl('log_showing', { limit: log.limit, file: log.file })
-          "
-        />
+          }}
+          <span
+            v-if="log.clearedAt"
+            data-log-cleared
+            v-text="
+              Translator.tl('log_cleared_at', {
+                date: Formatter.dateTimeFormat(log.clearedAt),
+              })
+            "
+          />
+        </p>
+        <!-- The newest entries are at the top: the box scrolls to the older ones -->
         <ul
           v-if="log?.entries.length"
-          class="flex flex-col divide-y divide-surface-200 font-mono text-xs dark:divide-surface-700"
+          class="flex max-h-[60vh] flex-col divide-y divide-surface-200 overflow-y-auto rounded border border-surface-200 px-3 font-mono text-xs dark:divide-surface-700 dark:border-surface-700"
+          data-log-entries
         >
           <li
             v-for="(entry, index) in log.entries"
             :key="`${entry.at}-${index}`"
-            class="flex flex-wrap items-start gap-x-3 gap-y-1 py-2"
+            class="flex flex-wrap items-start gap-x-3 gap-y-1 py-1.5"
             data-log-entry
             :data-level="entry.level"
           >

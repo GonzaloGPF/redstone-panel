@@ -13,12 +13,17 @@ use Illuminate\Support\Facades\DB;
  * matters of it: who connects and disconnects, and the version the server says when it starts. Only the lines
  * written since the last reading are read, so it can run every minute; a log that was rotated is read from the
  * start, and a line that is still being written waits for the next reading.
+ *
+ * The start of the server is remembered too: the server keeps writing while it runs (an AutoCompaction every few
+ * minutes), so after a few days its start is no longer in the end of the log.
  */
 class BedrockLogService
 {
     public const string POSITION_KEY = 'minecraft.log_position';
 
     public const string VERSION_KEY = 'minecraft.log_version';
+
+    public const string STARTED_KEY = 'minecraft.log_started_at';
 
     /** [2026-12-01 21:04:05:123 INFO] ... */
     private const string TIME = '/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/';
@@ -60,7 +65,8 @@ class BedrockLogService
 
     /**
      * How the last start of the server went, from the end of the log: when it said it had started (null while it is
-     * starting, or if it never said it) and the version it said.
+     * starting, or if it never said it) and the version it said. When the end of the log no longer has the start,
+     * the one remembered is given.
      *
      * @return array{startedAt: ?Carbon, version: ?string}
      */
@@ -77,6 +83,7 @@ class BedrockLogService
 
         $startedAt = null;
         $version = null;
+        $said = $starting !== null;
 
         foreach (array_slice($lines, $starting ?? 0) as $line) {
             if (! $version && preg_match(self::VERSION, $line, $matches)) {
@@ -85,7 +92,14 @@ class BedrockLogService
 
             if (! $startedAt && preg_match(self::STARTED, $line)) {
                 $startedAt = $this->timeOf($line);
+                $said = true;
             }
+        }
+
+        if ($said) {
+            $this->rememberStart($startedAt);
+        } else {
+            $startedAt = $this->rememberedStart();
         }
 
         return ['startedAt' => $startedAt, 'version' => $version ?? $this->version()];
@@ -155,7 +169,8 @@ class BedrockLogService
         match (true) {
             (bool) preg_match(self::CONNECTED, $line, $matches) => $this->connected($matches[1], $matches[2], $at),
             (bool) preg_match(self::DISCONNECTED, $line, $matches) => $this->disconnected($matches[1], $matches[2], $at),
-            (bool) preg_match(self::STARTING, $line) => $this->closeSessions($at),
+            (bool) preg_match(self::STARTING, $line) => $this->starting($at),
+            (bool) preg_match(self::STARTED, $line) => $this->rememberStart($at),
             (bool) preg_match(self::VERSION, $line, $matches) => Cache::forever(self::VERSION_KEY, $matches[1]),
             default => null,
         };
@@ -185,10 +200,27 @@ class BedrockLogService
 
     /**
      * When the server starts, nobody is connected: the sessions it did not close (it stopped, it died) end there.
+     * It has not started yet.
      */
-    private function closeSessions(Carbon $at): void
+    private function starting(Carbon $at): void
     {
         PlayerSession::query()->open()->update(['disconnected_at' => $at]);
+        $this->rememberStart(null);
+    }
+
+    /**
+     * Remembers when the server said it had started, or that it has not yet (null).
+     */
+    private function rememberStart(?Carbon $at): void
+    {
+        $at ? Cache::forever(self::STARTED_KEY, $at->toIso8601String()) : Cache::forget(self::STARTED_KEY);
+    }
+
+    private function rememberedStart(): ?Carbon
+    {
+        $at = Cache::get(self::STARTED_KEY);
+
+        return is_string($at) ? Carbon::parse($at) : null;
     }
 
     /**

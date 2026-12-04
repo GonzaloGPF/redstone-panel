@@ -76,6 +76,7 @@ return [
     |
     | The service writes the output of the server to log_path (StandardOutput=append:...): the panel reads it every
     | minute for the players and the version. Its lines have the time of the machine, in log_timezone.
+    | The page of the logs leaves out the lines of log_hidden, which the server repeats by itself every few minutes.
     | The backups are the files of backups_path.
     |
     */
@@ -83,6 +84,8 @@ return [
     'log_path' => env('MINECRAFT_LOG_PATH', '/home/minecraft/logs/bedrock.log'),
 
     'log_timezone' => env('MINECRAFT_LOG_TIMEZONE', 'Europe/Madrid'),
+
+    'log_hidden' => ['Running AutoCompaction...'],
 
     'backups_path' => env('MINECRAFT_BACKUPS_PATH', '/home/minecraft/backups'),
 

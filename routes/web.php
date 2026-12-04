@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
             Route::resource('users', UserController::class);
             Route::resource('players', PlayerController::class)->only(['index', 'update']);
             Route::get('logs', [LogController::class, 'show'])->name('logs.show');
+            Route::delete('logs', [LogController::class, 'destroy'])->name('logs.destroy');
             Route::post('server/upgrades', [ServerUpgradeController::class, 'store'])->name('server-upgrades.store');
             Route::put('server/world', [ServerWorldController::class, 'update'])->name('server-world.update');
             Route::post('server/worlds', [ServerWorldController::class, 'store'])->name('server-worlds.store');
