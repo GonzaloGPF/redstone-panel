@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\LogLevels;
 use App\Enums\LogSources;
+use App\Http\Requests\LogClearRequest;
 use App\Http\Requests\LogRequest;
 use App\Services\LogViewerService;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,5 +28,18 @@ class LogController extends Controller
             'filters' => ['source' => $source->value, 'search' => $search, 'level' => $level?->value],
             'log' => Inertia::defer(fn () => $logs->entries($source, $search, $level)),
         ]);
+    }
+
+    /**
+     * Clears a log: the page no longer shows what it had until now. The file is kept, as the panel reads the log of
+     * the server for its status and its players.
+     */
+    public function destroy(LogClearRequest $request, LogViewerService $logs): RedirectResponse
+    {
+        $logs->clear($request->enum('source', LogSources::class) ?? LogSources::SERVER);
+
+        $this->flashMessage(tl('log_cleared'));
+
+        return back();
     }
 }

@@ -69,3 +69,18 @@ test('the log of the panel shows the trace of an error in its details', function
         ->assertSeeIn('[data-log-details]', 'RunServerOperation.php(42)')
         ->assertNoJavaScriptErrors();
 });
+
+test('an admin clears the log after confirming it, and the entries are shown in a box that scrolls', function () {
+    $page = visit(route('logs.show', absolute: false));
+
+    expect($page->script("getComputedStyle(document.querySelector('[data-log-entries]')).overflowY"))->toBe('auto');
+
+    $page->assertCount('[data-log-entry]', 3)
+        ->click('[data-log-clear] button')
+        ->assertSee('The file is not deleted')
+        ->click('.p-dialog button:has-text("Clear")')
+        ->assertSee('Log cleared')
+        ->assertSee('No entries with these filters.')
+        ->assertPresent('[data-log-cleared]')
+        ->assertNoJavaScriptErrors();
+});
