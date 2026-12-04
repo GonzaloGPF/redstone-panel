@@ -167,3 +167,44 @@ it('reads the start of the real server', function () {
     expect($this->log->version())->toBe('1.26.52.3')
         ->and(Player::query()->count())->toBe(0);
 });
+
+/**
+ * Appends what the server writes by itself for some days, more than the end of the log read for its start.
+ */
+function writeDaysOfCompaction(string $path): void
+{
+    writeLog($path, ...array_fill(0, 1500, '[2026-12-05 10:00:00:000 INFO] Running AutoCompaction...'));
+}
+
+it('remembers the start of the server once it is no longer at the end of the log', function (bool $readEveryMinute) {
+    writeLog($this->path,
+        '[2026-12-01 14:47:12:694 INFO] Starting Server',
+        '[2026-12-01 14:47:12:694 INFO] Version: 1.26.52.3',
+        '[2026-12-01 14:47:25:341 INFO] Server started.',
+    );
+    $readEveryMinute ? $this->log->read() : $this->log->lastStart();
+
+    writeDaysOfCompaction($this->path);
+
+    expect($this->log->lastStart()['startedAt']?->toIso8601String())->toBe('2026-12-01T13:47:25+00:00');
+})->with([
+    'read every minute' => true,
+    'seen in the status' => false,
+]);
+
+it('forgets the start remembered when the server starts again', function () {
+    writeLog($this->path, '[2026-12-01 14:47:25:341 INFO] Server started.');
+    $this->log->read();
+    writeDaysOfCompaction($this->path);
+
+    writeLog($this->path, '[2026-12-06 09:00:00:000 INFO] Starting Server');
+
+    expect($this->log->lastStart()['startedAt'])->toBeNull();
+
+    // While the start is at the end of the log, it is the one remembered; and once it is not, too
+    writeLog($this->path, '[2026-12-06 09:00:10:000 INFO] Server started.');
+    expect($this->log->lastStart()['startedAt']?->toIso8601String())->toBe('2026-12-06T08:00:10+00:00');
+
+    writeDaysOfCompaction($this->path);
+    expect($this->log->lastStart()['startedAt']?->toIso8601String())->toBe('2026-12-06T08:00:10+00:00');
+});
