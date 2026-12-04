@@ -163,6 +163,7 @@ return [
         'last_seen_at' => 'last seen',
         'seed' => 'seed',
         'world' => 'world file',
+        'source' => 'log',
         'addon' => 'addon file',
         'addons' => 'addons',
         'uuid' => 'addon',

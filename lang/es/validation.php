@@ -163,6 +163,7 @@ return [
         'last_seen_at' => 'última vez',
         'seed' => 'semilla',
         'world' => 'archivo del mundo',
+        'source' => 'log',
         'addon' => 'archivo del addon',
         'addons' => 'addons',
         'uuid' => 'addon',

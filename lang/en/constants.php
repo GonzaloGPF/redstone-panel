@@ -57,4 +57,14 @@ return [
         'member' => 'Member',
         'operator' => 'Operator',
     ],
+    'log_sources' => [
+        'server' => 'Server',
+        'panel' => 'Panel',
+    ],
+    'log_levels' => [
+        'debug' => 'Debug',
+        'info' => 'Info',
+        'warning' => 'Warning',
+        'error' => 'Error',
+    ],
 ];
