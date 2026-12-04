@@ -9,12 +9,13 @@ import AppCard from '@/Components/Core/AppCard.vue'
 import AppEmpty from '@/Components/Core/AppEmpty.vue'
 import AppModal from '@/Components/Core/AppModal.vue'
 import ServerWorldCreateForm from '@/Components/Forms/ServerWorldCreateForm.vue'
+import ServerWorldAddonsForm from '@/Components/Forms/ServerWorldAddonsForm.vue'
 import ServerWorldImportForm from '@/Components/Forms/ServerWorldImportForm.vue'
 import { blockOfWorld } from '@/objects/Blocks'
 import { Formatter } from '@/objects/Formatter'
 import { Translator } from '@/objects/Translator'
 import { useConfirm } from '@/stores/confirm'
-import type { World } from '@/types/server'
+import type { Addon, World } from '@/types/server'
 
 type Props = {
   /** Skeletons take their place while it is undefined */
@@ -30,6 +31,8 @@ type Props = {
   importMax?: number
   /** The days a world stays in the trash */
   trashDays?: number
+  /** The addons of the panel: with them, each world chooses the ones it plays */
+  addons?: Addon[]
 }
 
 const props = defineProps<Props>()
@@ -38,6 +41,18 @@ const { showConfirm } = useConfirm()
 const sending = ref<string | null>(null)
 const creating = ref(false)
 const importing = ref(false)
+// The world whose addons are being chosen
+const choosingAddons = ref<World | null>(null)
+
+// How many addons a world plays
+const addonsOf = (world: World) =>
+  props.addons?.filter((addon) => addon.worlds.includes(world.folder)).length ??
+  0
+
+const addonsLabel = (world: World) =>
+  addonsOf(world)
+    ? `${Translator.tl('addons')} (${addonsOf(world)})`
+    : Translator.tl('addons')
 
 async function trash(world: World) {
   const confirmed = await showConfirm(
@@ -119,11 +134,20 @@ async function play(world: World) {
             })
           "
         />
-        <div
-          v-if="canManage && !world.current"
-          class="flex w-full justify-end gap-2 sm:w-auto"
-        >
+        <div v-if="canManage" class="flex w-full justify-end gap-2 sm:w-auto">
           <AppButton
+            v-if="addons"
+            :label="addonsLabel(world)"
+            icon="extension"
+            size="small"
+            severity="secondary"
+            outlined
+            :disabled="busy"
+            data-world-addons
+            @click="choosingAddons = world"
+          />
+          <AppButton
+            v-if="!world.current"
             :label="Translator.tl('play_this_world')"
             icon="swap_horiz"
             size="small"
@@ -134,6 +158,7 @@ async function play(world: World) {
             @click="play(world)"
           />
           <AppButton
+            v-if="!world.current"
             :title="Translator.tl('move_to_trash')"
             :aria-label="Translator.tl('move_to_trash')"
             icon="delete"
@@ -201,6 +226,25 @@ async function play(world: World) {
           :max-size="importMax ?? 512"
           @success="importing = false"
           @cancel="importing = false"
+        />
+      </AppModal>
+      <AppModal
+        :model-value="!!choosingAddons"
+        :title="
+          Translator.tl('world_addons', { world: choosingAddons?.name ?? '' })
+        "
+        class="w-[32rem] max-w-[95vw]"
+        modal
+        closable
+        hide-actions
+        @update:model-value="choosingAddons = null"
+      >
+        <ServerWorldAddonsForm
+          v-if="choosingAddons && addons"
+          :world="choosingAddons"
+          :addons="addons"
+          @success="choosingAddons = null"
+          @cancel="choosingAddons = null"
         />
       </AppModal>
     </template>

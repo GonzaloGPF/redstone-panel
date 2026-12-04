@@ -14,6 +14,8 @@ use App\Models\PlayerSession;
  * @phpstan-import-type GameSettings from MinecraftServerInterface
  * @phpstan-import-type Backup from MinecraftServerInterface
  * @phpstan-import-type TrashedWorld from MinecraftServerInterface
+ * @phpstan-import-type Addon from MinecraftServerInterface
+ * @phpstan-import-type TrashedAddon from MinecraftServerInterface
  */
 class FakeServerService implements MinecraftServerInterface
 {
@@ -62,6 +64,30 @@ class FakeServerService implements MinecraftServerInterface
 
         return [
             ['name' => 'Old island', 'entry' => $trashedAt->format('Y-m-d_His').' Old island', 'folder' => 'Old island', 'size' => 8_388_608, 'trashedAt' => $trashedAt->toIso8601String(), 'purgedAt' => $trashedAt->copy()->addDays(config()->integer('minecraft.trash_days'))->toIso8601String()],
+        ];
+    }
+
+    /**
+     * @return list<Addon>
+     */
+    public function addons(): array
+    {
+        return [
+            ['uuid' => '8a1c3e52-6f0b-4d7e-9c21-3b5f7a9d1e40', 'name' => 'Furniture', 'description' => 'Chairs, tables and lamps', 'type' => 'behavior', 'version' => '1.4.0', 'scripts' => true, 'dependencies' => ['2b7e9f14-3c6a-4e85-b0d2-7f1a5c8e3d96'], 'size' => 1_572_864, 'worlds' => ['Bedrock level']],
+            ['uuid' => '2b7e9f14-3c6a-4e85-b0d2-7f1a5c8e3d96', 'name' => 'Furniture textures', 'description' => 'The textures of Furniture', 'type' => 'resource', 'version' => '1.4.0', 'scripts' => false, 'dependencies' => [], 'size' => 4_194_304, 'worlds' => ['Bedrock level']],
+            ['uuid' => 'c4d2a8e6-1b3f-4a59-8e7c-0d6b2f9a4c15', 'name' => 'Soft leaves', 'description' => 'Leaves that look softer', 'type' => 'resource', 'version' => '2.0.1', 'scripts' => false, 'dependencies' => [], 'size' => 786_432, 'worlds' => []],
+        ];
+    }
+
+    /**
+     * @return list<TrashedAddon>
+     */
+    public function trashedAddons(): array
+    {
+        $trashedAt = now()->subDays(3)->startOfMinute();
+
+        return [
+            ['uuid' => 'e9f0b1c2-7d4a-4c3e-a5b6-1f2e3d4c5b6a', 'name' => 'Old torches', 'type' => 'resource', 'version' => '1.0.0', 'entry' => $trashedAt->format('Y-m-d_His').' e9f0b1c2-7d4a-4c3e-a5b6-1f2e3d4c5b6a', 'size' => 262_144, 'trashedAt' => $trashedAt->toIso8601String(), 'purgedAt' => $trashedAt->copy()->addDays(config()->integer('minecraft.trash_days'))->toIso8601String()],
         ];
     }
 

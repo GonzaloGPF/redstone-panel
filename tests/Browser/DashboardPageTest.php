@@ -303,7 +303,7 @@ test('the cards and the chart are a pulsing skeleton until the statistics arrive
 
     $skeletons = fn () => (int) $page->script("document.querySelectorAll('.p-skeleton').length");
 
-    expect($skeletons())->toBe(18) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 of the game, the 4 cards, the chart, the 2 of the worlds and the 1 of the trash
+    expect($skeletons())->toBe(19) // The 2 lines of the server status, the 2 of the backups, the 2 of the versions, the 4 of the game, the 4 cards, the chart, the 2 of the worlds, the 1 of the trash and the 1 of the addons
         ->and(array_column(statCards($page), 'value'))->each->toBeNull()
         ->and(chartPaint($page)['painted'])->toBe(0);
 
@@ -483,6 +483,98 @@ test('an admin moves a world to the trash and takes one out of it, which says wh
         ->assertNoJavaScriptErrors();
 });
 
+test('an admin sees the addons, with the worlds that play them and a warning for the ones with scripts', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->assertCount('[data-addon]', 3)
+        ->assertSeeIn('[data-addon]:first-child', 'Furniture')
+        ->assertSeeIn('[data-addon]:first-child', 'Behavior')
+        ->assertSeeIn('[data-addon]:first-child [data-addon-worlds]', 'Played in: Bedrock level')
+        ->assertSeeIn('[data-addon]:first-child [data-addon-scripts]', 'experiments of the world')
+        ->assertCount('[data-addon-scripts]', 1)
+        ->assertSeeIn('[data-addon]:last-child [data-addon-worlds]', 'No world plays it')
+        ->assertSeeIn('[data-world][data-current="true"] [data-world-addons]', 'Addons (2)')
+        ->assertSeeIn('[data-world][data-current="false"] [data-world-addons]', 'Addons')
+        ->assertSeeIn('[data-trashed-addon]', 'Old torches v1.0.0')
+        ->assertNoJavaScriptErrors();
+});
+
+test('an admin chooses the addons a world plays, which are sent with the form', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->click('[data-world][data-current="true"] [data-world-addons] button')
+        ->assertSee('Addons of Bedrock level')
+        ->assertChecked('[data-world-addons-form] input[name="addon_8a1c3e52-6f0b-4d7e-9c21-3b5f7a9d1e40"]')
+        ->assertNotChecked('[data-world-addons-form] input[name="addon_c4d2a8e6-1b3f-4a59-8e7c-0d6b2f9a4c15"]')
+        ->assertSeeIn('[data-world-addons-form]', 'Needs Furniture textures')
+        ->assertSeeIn('[data-world-addons-form] [data-restart-warning]', 'the server will restart')
+        ->click('[data-world-addons-form] button:has-text("Cancel")')
+        ->click('[data-world][data-current="false"] [data-world-addons] button')
+        ->assertSee('Addons of Creative island')
+        ->assertMissing('[data-world-addons-form] [data-restart-warning]')
+        ->click('[data-world-addons-form] input[name="addon_c4d2a8e6-1b3f-4a59-8e7c-0d6b2f9a4c15"]');
+
+    recordRequests($page);
+
+    $page->click('[data-world-addons-form] button[type="submit"]')
+        ->assertSee('The demo server cannot be touched.') // The fake server of the tests
+        ->assertNoJavaScriptErrors();
+
+    $request = sentRequest($page);
+
+    expect($request['method'])->toBe('PUT')
+        ->and($request['url'])->toEndWith('/admin/server/world-addons')
+        ->and(json_decode($request['body'], true))->toBe(['folder' => 'Creative island', 'addons' => ['c4d2a8e6-1b3f-4a59-8e7c-0d6b2f9a4c15']]);
+});
+
+test('the .mcaddon an admin chooses to upload is sent with the form', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $addon = sys_get_temp_dir().'/Furniture.mcaddon';
+    file_put_contents($addon, 'an addon');
+
+    $page->click('[data-upload-addon] button')
+        ->assertSee('A .mcpack or .mcaddon of up to 512 MB')
+        ->attach('[data-addon-upload-form] input[type="file"]', $addon)
+        ->assertSeeIn('[data-addon-upload-form] [data-file-name]', 'Furniture.mcaddon');
+
+    recordRequests($page);
+
+    $page->click('[data-addon-upload-form] button[type="submit"]')
+        ->assertNoJavaScriptErrors();
+
+    $request = sentRequest($page);
+
+    expect($request['method'])->toBe('POST')
+        ->and($request['url'])->toEndWith('/admin/server/addons')
+        ->and($request['body']['addon'])->toBe('file:Furniture.mcaddon');
+
+    unlink($addon);
+});
+
+test('an admin moves an addon to the trash and takes one out of it', function () {
+    $page = visit(route('dashboard.show', absolute: false));
+
+    expectDashboardLoaded($page);
+
+    $page->click('[data-addon]:last-child [data-trash-addon] button')
+        ->assertSee('The addon Soft leaves will go to the trash')
+        ->assertSee('You can restore it for 30 days')
+        ->click('.p-dialog button:has-text("To the trash")')
+        ->assertSee('The demo server cannot be touched.')
+        ->click('[data-restore-addon] button')
+        ->assertSee('The addon Old torches goes back to the addons.')
+        ->click('.p-dialog button:has-text("Restore")')
+        ->assertSee('The demo server cannot be touched.')
+        ->assertNoJavaScriptErrors();
+});
+
 test('the rest of the users do not get what manages the server', function () {
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
 
@@ -495,6 +587,8 @@ test('the rest of the users do not get what manages the server', function () {
         ->assertMissing('[data-backup-now]')
         ->assertMissing('[data-edit-settings]')
         ->assertMissing('[data-world-trash]')
+        ->assertMissing('[data-server-addons]')
+        ->assertMissing('[data-addon-trash]')
         ->assertNoJavaScriptErrors();
 });
 

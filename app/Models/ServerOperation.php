@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property ServerOperationTypes $type
  * @property string $target
- * @property ?array<string, string> $payload
+ * @property ?array<string, mixed> $payload
  * @property UpgradeStatuses $status
  * @property ?list<array{at: string, message: string}> $log
  * @property ?Carbon $started_at

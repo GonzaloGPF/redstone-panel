@@ -16,6 +16,7 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 - **Dashboard** (private): the status and, for the admins, a message to the players, the upgrade of the server, the numbers of this month (hours played, games, size of the current world), the hours each player played in each of the last 30 days and the worlds; at the end, the backups of the worlds.
 - **Switch worlds and restore backups** (admins): a queued job stops the server, changes `level-name` (or puts the world of the backup in place, keeping the one it replaces in `bedrock-server.world.bak`), starts it and waits for it to answer; if it does not, everything is put back. Only one upgrade, switch or restore runs at a time, and each one is logged and shown while it runs.
 - **World manager** (admins): create a world (a name and an optional seed: the server warns the players, restarts and generates it), import a `.mcworld` exported from Minecraft (added to the worlds without stopping the server), and move the worlds the server does not play to a trash outside its worlds, from where they can be restored for 30 days; every day the older ones are deleted for good.
+- **Addons** (admins): upload a `.mcpack` or a `.mcaddon` (its packs are added to the library of the panel, outside the installation of the server, so an upgrade does not lose them) and choose, world by world, the ones it plays, with the ones they need. A world plays a pack with a copy in its own folder, as a `.mcworld` carries them, so its backups have them. Changing the addons of the current world restarts the server after warning the players, and puts everything back if it does not start; the rest of the worlds change without stopping it. Packs with scripts are flagged, as they can need the experiments of the world. A new version of a pack reaches the worlds that play it, and the deleted ones go to a trash for 30 days.
 - **Players linked to the accounts of the panel** (admins): each user can have an Xbox gamertag (they can put their own in their profile), the permission they play with (visitor, member or operator) and a block in the game. The panel writes `allowlist.json` and `permissions.json` from them and makes the server read them again live (`allowlist reload`, `permission reload`); a blocked user is kicked out. The players of the log are linked to the user with their gamertag, and the admins can link the rest from the Players page. With **Only panel players** in the settings (`allow-list=true`), nobody else joins.
 - **Daily backups**: every day at 04:00 the panel backs up the world the server plays (the others do not change), and keeps the last 3 of each world. While the server plays, it holds its saves (`save hold`), asks until they are ready (`save query`) and copies each file cut to the length the server tells, as Bedrock asks for a consistent backup; then it saves again (`save resume`). The admins can also back up now from the dashboard.
 - **Messages to the players** (admins): a line written from the dashboard reaches the chat of everybody connected (`say`), through the console of the server: handy to warn them before stopping it.
@@ -276,7 +277,7 @@ The project is prepared for AI coding assistants with [Laravel Boost](https://la
 - [x] In-game messages
 - [x] Server settings, and creating, importing and trashing worlds
 - [x] Players linked to the accounts of the panel: allowlist, permissions and blocking
-- [ ] Addons
+- [x] Addons
 - [ ] Audit log
 - [x] Deployment to the VPS, with automatic deploys from GitHub Actions (see [Deployment](#deployment))
 
@@ -403,6 +404,12 @@ php_admin_value[post_max_size] = 520M
 ```
 
 and in the vhost of the site in CloudPanel, inside `server { }`: `client_max_body_size 520M;`. Then `systemctl reload php8.4-fpm nginx`. The upload waits in `storage/app/private/world-imports` until the queue unpacks it with `unzip`.
+
+### Addons
+
+The library of addons is `/home/minecraft/addons` (`MINECRAFT_ADDONS_PATH`) and its trash `/home/minecraft/addons-trash` (`MINECRAFT_ADDONS_TRASH_PATH`): the panel creates them. The uploads take the same limits as the worlds (see above) and wait in `storage/app/private/world-imports` too.
+
+A behavior pack with scripts can need the experiments of the world (Beta APIs), which live in its `level.dat`: the panel does not touch them, so turn them on when creating the world in the game and import it.
 
 ### Deploying a new version
 

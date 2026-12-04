@@ -36,6 +36,10 @@ return [
         'import_world' => 'Importación de mundo',
         'trash_world' => 'Mundo a la papelera',
         'restore_world' => 'Mundo recuperado',
+        'install_addon' => 'Subida de addon',
+        'update_world_addons' => 'Addons de un mundo',
+        'trash_addon' => 'Addon a la papelera',
+        'restore_addon' => 'Addon recuperado',
     ],
     'game_modes' => [
         'survival' => 'Supervivencia',

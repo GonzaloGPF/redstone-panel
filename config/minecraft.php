@@ -122,6 +122,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Addons
+    |--------------------------------------------------------------------------
+    |
+    | The packs uploaded to the panel (.mcpack and .mcaddon files, which wait in imports_path too) are kept in
+    | addons_path, a folder per pack named after its UUID, outside the installation of the server, so an upgrade
+    | does not lose them. A world plays a pack with a copy of it in its own folder, as a .mcworld carries them, so
+    | its backups have them. The packs deleted from the panel go to addons_trash_path for trash_days.
+    |
+    */
+
+    'addons_path' => env('MINECRAFT_ADDONS_PATH', '/home/minecraft/addons'),
+
+    'addons_trash_path' => env('MINECRAFT_ADDONS_TRASH_PATH', '/home/minecraft/addons-trash'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Restart warning
     |--------------------------------------------------------------------------
     |

@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Cache;
  * @phpstan-import-type GameSettings from MinecraftServerInterface
  * @phpstan-import-type Backup from MinecraftServerInterface
  * @phpstan-import-type TrashedWorld from MinecraftServerInterface
+ * @phpstan-import-type Addon from MinecraftServerInterface
+ * @phpstan-import-type TrashedAddon from MinecraftServerInterface
  *
  * @phpstan-type Versions array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool}
  * @phpstan-type PlayerSummary array{name: string, online: bool, playtime: int, lastSeenAt: ?string}
@@ -89,6 +91,26 @@ class ServerOverviewService
     }
 
     /**
+     * The addons, with the worlds that play them: in the dashboard, for the admins, to manage them.
+     *
+     * @return list<Addon>
+     */
+    public function addons(): array
+    {
+        return $this->installation()['addons'];
+    }
+
+    /**
+     * The addons of the trash, the last trashed first: in the dashboard, for the admins, to restore them.
+     *
+     * @return list<TrashedAddon>
+     */
+    public function trashedAddons(): array
+    {
+        return $this->installation()['addonTrash'];
+    }
+
+    /**
      * The settings of the game: in the dashboard, for the admins, to edit them.
      *
      * @return GameSettings
@@ -109,19 +131,21 @@ class ServerOverviewService
     }
 
     /**
-     * What the disk of the server has: worlds, settings, backups and the trash, kept for a minute, as the worlds are measured
-     * file by file.
+     * What the disk of the server has: worlds, settings, backups, addons and their trashes, kept for a minute, as the
+     * worlds are measured file by file.
      *
-     * @return array{worlds: list<World>, settings: GameSettings, backups: list<Backup>, trash: list<TrashedWorld>}
+     * @return array{worlds: list<World>, settings: GameSettings, backups: list<Backup>, trash: list<TrashedWorld>, addons: list<Addon>, addonTrash: list<TrashedAddon>}
      */
     private function installation(): array
     {
-        /** @var array{worlds: list<World>, settings: GameSettings, backups: list<Backup>, trash: list<TrashedWorld>} */
+        /** @var array{worlds: list<World>, settings: GameSettings, backups: list<Backup>, trash: list<TrashedWorld>, addons: list<Addon>, addonTrash: list<TrashedAddon>} */
         return Cache::remember(self::INSTALLATION_CACHE_KEY, self::INSTALLATION_TTL, fn () => [
             'worlds' => $this->server->worlds(),
             'settings' => $this->server->settings(),
             'backups' => $this->server->backups(),
             'trash' => $this->server->trashedWorlds(),
+            'addons' => $this->server->addons(),
+            'addonTrash' => $this->server->trashedAddons(),
         ]);
     }
 

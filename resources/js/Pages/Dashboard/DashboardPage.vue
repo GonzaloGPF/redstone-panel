@@ -3,6 +3,8 @@ import { computed, watch } from 'vue'
 import { Head, router, usePoll } from '@inertiajs/vue3'
 import AppChart from '@/Components/Core/AppChart.vue'
 import AppStatCard from '@/Components/Core/AppStatCard.vue'
+import ServerAddonTrashCard from '@/Components/Server/ServerAddonTrashCard.vue'
+import ServerAddonsCard from '@/Components/Server/ServerAddonsCard.vue'
 import ServerBackupsCard from '@/Components/Server/ServerBackupsCard.vue'
 import ServerGameCard from '@/Components/Server/ServerGameCard.vue'
 import ServerMessageCard from '@/Components/Server/ServerMessageCard.vue'
@@ -17,12 +19,14 @@ import { Translator } from '@/objects/Translator'
 import type { ChartSeries } from '@/types/chart'
 import type { DashboardStats } from '@/types/dashboard'
 import type {
+  Addon,
   Backup,
   DailyActivity,
   GameSettings,
   ServerOperation,
   ServerStatus,
   ServerUpgradeState,
+  TrashedAddon,
   TrashedWorld,
   World,
 } from '@/types/server'
@@ -30,7 +34,7 @@ import type {
 /**
  * All are deferred: they are undefined until the backend gives them. The statistics are never given to the users
  * that are not admins; the status of the server is for everybody, and it is polled with what only the admins get
- * to manage the server: its upgrade, its worlds and their trash, the settings of the game and the last switch of world or restore (null when there was none).
+ * to manage the server: its upgrade, its worlds and their trash, the addons and their trash, the settings of the game and the last switch of world or restore (null when there was none).
  */
 type Props = {
   server?: ServerStatus
@@ -38,6 +42,8 @@ type Props = {
   operation?: ServerOperation | null
   worlds?: World[]
   trash?: TrashedWorld[]
+  addons?: Addon[]
+  addonTrash?: TrashedAddon[]
   settings?: GameSettings
   backups?: Backup[]
   stats?: DashboardStats
@@ -61,6 +67,8 @@ usePoll(SERVER_POLL_INTERVAL, {
     'operation',
     'worlds',
     'trash',
+    'addons',
+    'addonTrash',
     'settings',
     'backups',
   ],
@@ -158,8 +166,22 @@ const dailyHours = computed<ChartSeries[] | undefined>(() =>
           :busy="busy"
           :import-max="worldLimits?.importMax"
           :trash-days="worldLimits?.trashDays"
+          :addons="addons"
         />
         <ServerWorldTrashCard :worlds="trash" :busy="busy" />
+        <ServerAddonsCard
+          :addons="addons"
+          :worlds="worlds"
+          :busy="busy"
+          :import-max="worldLimits?.importMax"
+          :trash-days="worldLimits?.trashDays"
+        />
+        <ServerAddonTrashCard
+          v-if="addonTrash?.length"
+          :addons="addonTrash"
+          :installed="addons"
+          :busy="busy"
+        />
       </template>
       <ServerBackupsCard
         :backups="backups"
