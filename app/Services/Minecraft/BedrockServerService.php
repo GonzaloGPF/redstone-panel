@@ -130,8 +130,10 @@ class BedrockServerService implements MinecraftServerInterface
             'description' => $pack['description'],
             'type' => $pack['type'],
             'version' => implode('.', $pack['version']),
+            'minEngineVersion' => $pack['minEngineVersion'] ? implode('.', $pack['minEngineVersion']) : null,
             'scripts' => $pack['scripts'],
             'dependencies' => $pack['dependencies'],
+            'missing' => $library->missingFor($pack),
             'size' => $this->directorySize($pack['path']),
             'worlds' => array_keys(array_filter($worlds, fn (array $packs) => in_array($pack['uuid'], $packs, true))),
         ], $library->packs());

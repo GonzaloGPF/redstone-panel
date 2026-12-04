@@ -23,7 +23,7 @@ namespace App\Interfaces;
  * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
  * @phpstan-type Backup array{name: string, world: string, size: int, createdAt: string}
  * @phpstan-type TrashedWorld array{name: string, entry: string, folder: string, size: int, trashedAt: string, purgedAt: string}
- * @phpstan-type Addon array{uuid: string, name: string, description: string, type: 'resource'|'behavior', version: string, scripts: bool, dependencies: list<string>, size: int, worlds: list<string>}
+ * @phpstan-type Addon array{uuid: string, name: string, description: string, type: 'resource'|'behavior', version: string, minEngineVersion: ?string, scripts: bool, dependencies: list<string>, missing: list<string>, size: int, worlds: list<string>}
  * @phpstan-type TrashedAddon array{uuid: string, name: string, type: 'resource'|'behavior', version: string, entry: string, size: int, trashedAt: string, purgedAt: string}
  * @phpstan-type GameSettings array{
  *     levelName: ?string,
@@ -67,7 +67,8 @@ interface MinecraftServerInterface
 
     /**
      * The addons of the panel, by name: the packs of resources and of behavior uploaded to it, with the folders of
-     * the worlds that play each one, and whether it has scripts (which can need the experiments of the world).
+     * the worlds that play each one, whether it has scripts (which can need the experiments of the world), the
+     * version of Minecraft it needs and the packs it needs that are not in the addons.
      *
      * @return list<Addon>
      */

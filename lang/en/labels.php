@@ -176,6 +176,8 @@ return [
     'behavior_pack' => 'Behavior',
     'addon_scripts' => 'Scripts',
     'addon_scripts_hint' => 'It uses scripts: it may need the experiments of the world (Beta APIs), which are turned on when the world is created in the game.',
+    'addon_missing' => 'It needs a pack that is not in the addons: upload it too, or it will not work well.',
+    'addon_newer_server' => 'It needs Minecraft :version or newer, newer than the server: upgrade the server.',
     'played_in' => 'Played in: :worlds',
     'played_nowhere' => 'No world plays it',
     'addon_needs' => 'Needs :addons',

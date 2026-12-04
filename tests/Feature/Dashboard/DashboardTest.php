@@ -119,6 +119,9 @@ it('gives the admins the worlds, to switch them, the trash of the worlds, the ad
                 ->where('trash.0.folder', 'Old island')
                 ->has('addons', 3)
                 ->where('addons.0.worlds', ['Bedrock level'])
+                // The demo server plays 1.21.120.4: Soft leaves needs 1.26.0
+                ->where('addons.0.needsNewerServer', false)
+                ->where('addons.2.needsNewerServer', true)
                 ->has('addonTrash', 1)
                 ->where('addonTrash.0.name', 'Old torches')));
 });

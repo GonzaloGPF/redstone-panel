@@ -19,7 +19,7 @@ const FOREIGN = '11111111-2222-4333-8444-555555555555';
 /**
  * Writes a pack in a folder: its manifest, with a module of resources or of behavior.
  *
- * @param  array{version?: mixed, scripts?: bool, dependencies?: list<string>, name?: string}  $options
+ * @param  array{version?: mixed, scripts?: bool, dependencies?: list<string>, name?: string, minEngineVersion?: list<int>}  $options
  */
 function writePack(string $path, string $uuid, string $type = 'resource', array $options = []): void
 {
@@ -32,7 +32,13 @@ function writePack(string $path, string $uuid, string $type = 'resource', array 
     File::ensureDirectoryExists($path);
     File::put("$path/manifest.json", json_encode([
         'format_version' => 2,
-        'header' => ['name' => $options['name'] ?? "Pack $uuid", 'description' => 'A pack', 'uuid' => $uuid, 'version' => $options['version'] ?? [1, 0, 0]],
+        'header' => array_filter([
+            'name' => $options['name'] ?? "Pack $uuid",
+            'description' => 'A pack',
+            'uuid' => $uuid,
+            'version' => $options['version'] ?? [1, 0, 0],
+            'min_engine_version' => $options['minEngineVersion'] ?? null,
+        ]),
         'modules' => $modules,
         'dependencies' => [
             ...array_map(fn (string $dependency) => ['uuid' => $dependency, 'version' => [1, 0, 0]], $options['dependencies'] ?? []),
@@ -135,6 +141,29 @@ it('adds the packs of a .mcaddon, the ones of its .mcpack files too, without sto
         ->and(File::exists("{$this->server}.addon"))->toBeFalse();
 
     expectSystemctl('stop', 0);
+});
+
+it('tells in its log the folders that are not packs, the packs the new ones need that are missing, and a Minecraft newer than the server', function () {
+    uploadAddon('01upload.mcaddon');
+    fakeAddonUnzip([
+        '01upload.mcaddon' => function (string $to) {
+            writePack("$to/Furniture", FURNITURE, 'behavior', ['dependencies' => [TEXTURES, LEAVES], 'minEngineVersion' => [1, 21, 0]]);
+            writePack("$to/Furniture textures", TEXTURES, options: ['minEngineVersion' => [1, 26, 0]]);
+            File::ensureDirectoryExists("$to/Broken");
+            File::put("$to/Broken/manifest.json", '{"header": ');
+        },
+    ]);
+
+    $operation = runAddonOperation(ServerOperationTypes::INSTALL_ADDON, '01upload.mcaddon');
+    $log = array_column($operation->log, 'message');
+
+    // The demo server plays 1.21.120.4
+    expect($operation->status)->toBe(UpgradeStatuses::SUCCEEDED)
+        ->and($log)->toContain('Skipping Broken: its manifest.json is not valid JSON (Syntax error)')
+        ->and($log)->toContain('Warning: Pack '.FURNITURE.' needs packs that are not in the addons: '.LEAVES)
+        ->and($log)->toContain('Warning: Pack '.TEXTURES.' needs Minecraft 1.26.0 or newer, and the server has 1.21.120.4')
+        ->and(collect($log)->filter(fn (string $message) => str_starts_with($message, 'Warning'))->count())->toBe(2)
+        ->and(array_column(app(AddonLibraryService::class)->packs(), 'uuid'))->toEqualCanonicalizing([FURNITURE, TEXTURES]);
 });
 
 it('does not add an upload without packs', function () {
@@ -243,14 +272,15 @@ it('lists the addons, with the worlds that play them, and the ones of the trash'
     $this->travelTo('2026-12-04 10:15:00');
     config(['minecraft.trash_days' => 30]);
     writePack("{$this->addons}/".FURNITURE, FURNITURE, 'behavior', ['scripts' => true, 'dependencies' => [TEXTURES], 'name' => 'Furniture']);
-    writePack("{$this->addons}/".LEAVES, LEAVES, options: ['name' => 'Soft leaves']);
+    writePack("{$this->addons}/".LEAVES, LEAVES, options: ['name' => 'Soft leaves', 'minEngineVersion' => [1, 21, 0]]);
     writePack("{$this->base}/addons-trash/2026-12-01_090000 ".TEXTURES, TEXTURES, options: ['name' => 'Furniture textures']);
     app(AddonLibraryService::class)->play("{$this->server}/worlds/GuadalCraft", [app(AddonLibraryService::class)->pack(FURNITURE)]);
     $bedrock = new BedrockServerService('mine.zalospace.com', serverPath: $this->server);
 
     expect(array_map(fn (array $addon) => array_diff_key($addon, ['size' => 0, 'description' => '']), $bedrock->addons()))->toBe([
-        ['uuid' => FURNITURE, 'name' => 'Furniture', 'type' => 'behavior', 'version' => '1.0.0', 'scripts' => true, 'dependencies' => [TEXTURES], 'worlds' => ['GuadalCraft']],
-        ['uuid' => LEAVES, 'name' => 'Soft leaves', 'type' => 'resource', 'version' => '1.0.0', 'scripts' => false, 'dependencies' => [], 'worlds' => []],
+        // Its textures are in the trash
+        ['uuid' => FURNITURE, 'name' => 'Furniture', 'type' => 'behavior', 'version' => '1.0.0', 'minEngineVersion' => null, 'scripts' => true, 'dependencies' => [TEXTURES], 'missing' => [TEXTURES], 'worlds' => ['GuadalCraft']],
+        ['uuid' => LEAVES, 'name' => 'Soft leaves', 'type' => 'resource', 'version' => '1.0.0', 'minEngineVersion' => '1.21.0', 'scripts' => false, 'dependencies' => [], 'missing' => [], 'worlds' => []],
     ])
         ->and($bedrock->trashedAddons())->toHaveCount(1)
         ->and($bedrock->trashedAddons()[0])->toMatchArray(['uuid' => TEXTURES, 'name' => 'Furniture textures', 'entry' => '2026-12-01_090000 '.TEXTURES])

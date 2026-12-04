@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Cache;
  * @phpstan-import-type Addon from MinecraftServerInterface
  * @phpstan-import-type TrashedAddon from MinecraftServerInterface
  *
+ * @phpstan-type AddonSummary array{uuid: string, name: string, description: string, type: 'resource'|'behavior', version: string, minEngineVersion: ?string, scripts: bool, dependencies: list<string>, missing: list<string>, size: int, worlds: list<string>, needsNewerServer: bool}
  * @phpstan-type Versions array{installedVersion: ?string, latestVersion: ?string, updateAvailable: bool}
  * @phpstan-type PlayerSummary array{name: string, online: bool, playtime: int, lastSeenAt: ?string}
  * @phpstan-type Players array{total: int, online: int, list?: list<PlayerSummary>}
@@ -91,13 +92,19 @@ class ServerOverviewService
     }
 
     /**
-     * The addons, with the worlds that play them: in the dashboard, for the admins, to manage them.
+     * The addons, with the worlds that play them and whether they need a version of Minecraft newer than the one of
+     * the server: in the dashboard, for the admins, to manage them.
      *
-     * @return list<Addon>
+     * @return list<AddonSummary>
      */
     public function addons(): array
     {
-        return $this->installation()['addons'];
+        $server = $this->status->current()['version'];
+
+        return array_map(fn (array $addon) => [
+            ...$addon,
+            'needsNewerServer' => $server && $addon['minEngineVersion'] && $this->releases->isNewer($addon['minEngineVersion'], $server),
+        ], $this->installation()['addons']);
     }
 
     /**
