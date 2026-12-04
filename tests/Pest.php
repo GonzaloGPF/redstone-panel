@@ -51,13 +51,14 @@ expect()->extend('toBeOne', function () {
 
 /**
  * Waits for the table to render the given amount of rows, as it loads asynchronously.
+ * Only the rows of items count: while loading, the table shows a row with the empty message.
  */
 function expectRows($page, int $expected): void
 {
     $count = 0;
 
     for ($attempt = 0; $attempt < 50; $attempt++) {
-        $count = (int) $page->script("document.querySelectorAll('.p-datatable-tbody > tr').length");
+        $count = (int) $page->script("document.querySelectorAll('.p-datatable-tbody > tr[class*=\"p-row-\"]').length");
 
         if ($count === $expected) {
             break;
