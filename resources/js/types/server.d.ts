@@ -47,10 +47,16 @@ export type Addon = {
   description: string
   type: 'resource' | 'behavior'
   version: string
+  /** The version of Minecraft it needs, if its manifest says it */
+  minEngineVersion: string | null
+  /** It needs a version of Minecraft newer than the one of the server */
+  needsNewerServer: boolean
   /** It has scripts, which can need the experiments of the world */
   scripts: boolean
   /** The UUIDs of the packs it needs: the worlds that play it play the ones of the panel too */
   dependencies: string[]
+  /** The UUIDs of the packs it needs that are not in the panel: they have to be uploaded too */
+  missing: string[]
   /** In bytes */
   size: number
   /** The folders of the worlds that play it */

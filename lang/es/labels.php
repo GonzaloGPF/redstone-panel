@@ -176,6 +176,8 @@ return [
     'behavior_pack' => 'Comportamiento',
     'addon_scripts' => 'Scripts',
     'addon_scripts_hint' => 'Usa scripts: puede necesitar los experimentos del mundo (Beta APIs), que se activan al crear el mundo desde el juego.',
+    'addon_missing' => 'Necesita un pack que no está en los addons: súbelo también, o no funcionará bien.',
+    'addon_newer_server' => 'Pide Minecraft :version o posterior, más nuevo que el del servidor: actualiza el servidor.',
     'played_in' => 'Lo juega: :worlds',
     'played_nowhere' => 'Ningún mundo lo juega',
     'addon_needs' => 'Necesita :addons',

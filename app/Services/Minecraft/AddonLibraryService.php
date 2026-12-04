@@ -13,7 +13,7 @@ use RuntimeException;
  * has a copy of it in its resource_packs or behavior_packs folder, as a .mcworld carries them: the backups of the
  * world have them, and an upgrade of the server, which replaces its installation, does not lose them.
  *
- * @phpstan-type Pack array{uuid: string, name: string, description: string, type: 'resource'|'behavior', version: list<int>, scripts: bool, dependencies: list<string>, path: string}
+ * @phpstan-type Pack array{uuid: string, name: string, description: string, type: 'resource'|'behavior', version: list<int>, minEngineVersion: ?list<int>, scripts: bool, dependencies: list<string>, path: string}
  */
 class AddonLibraryService
 {
@@ -60,27 +60,64 @@ class AddonLibraryService
     }
 
     /**
-     * The pack of a folder, as its manifest.json says, or null when the folder is not a pack: it needs a UUID and a
-     * module of resources or of behavior. Its name and description can be keys of its texts (pack.name), and lose
-     * the codes of colour of Minecraft (§a).
+     * The pack of a folder, as its manifest.json says, or null when the folder is not a pack (see problemOf()). Its
+     * name and description can be keys of its texts (pack.name), and lose the codes of colour of Minecraft (§a).
      *
      * @return Pack|null
      */
     public function read(string $path): ?array
     {
+        $pack = $this->parse($path);
+
+        return is_array($pack) ? $pack : null;
+    }
+
+    /**
+     * Why a folder is not a pack, or null when it is one: it needs a manifest.json that is JSON, with a UUID and a
+     * module of resources or of behavior.
+     */
+    public function problemOf(string $path): ?string
+    {
+        $pack = $this->parse($path);
+
+        return is_string($pack) ? $pack : null;
+    }
+
+    /**
+     * The UUIDs of the packs a pack needs that are not in the library: the worlds that play it would miss them.
+     *
+     * @param  Pack  $pack
+     * @return list<string>
+     */
+    public function missingFor(array $pack): array
+    {
+        return array_values(array_filter($pack['dependencies'], fn (string $uuid) => ! $this->pack($uuid)));
+    }
+
+    /**
+     * The pack of a folder, or why it is not one.
+     *
+     * @return Pack|string
+     */
+    private function parse(string $path): array|string
+    {
         $file = "$path/manifest.json";
 
+        if (! File::isFile($file)) {
+            return 'it has no manifest.json';
+        }
+
         try {
-            $manifest = File::isFile($file) ? json_decode(File::get($file), true, 64, JSON_THROW_ON_ERROR) : null;
-        } catch (JsonException) {
-            return null;
+            $manifest = json_decode(File::get($file), true, 64, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            return 'its manifest.json is not valid JSON ('.$exception->getMessage().')';
         }
 
         $header = is_array($manifest) && is_array($manifest['header'] ?? null) ? $manifest['header'] : [];
         $uuid = $header['uuid'] ?? null;
 
         if (! is_string($uuid) || ! preg_match(self::UUID_PATTERN, $uuid)) {
-            return null;
+            return 'its manifest.json has no UUID in its header';
         }
 
         $modules = collect(is_array($manifest['modules'] ?? null) ? $manifest['modules'] : [])
@@ -94,7 +131,7 @@ class AddonLibraryService
         };
 
         if (! $type) {
-            return null;
+            return 'its manifest.json has no module of resources or of behavior';
         }
 
         return [
@@ -103,6 +140,7 @@ class AddonLibraryService
             'description' => $this->text($path, $header['description'] ?? null),
             'type' => $type,
             'version' => $this->version($header['version'] ?? null),
+            'minEngineVersion' => isset($header['min_engine_version']) ? $this->version($header['min_engine_version']) : null,
             'scripts' => $modules->contains('script'),
             'dependencies' => $this->dependencies($manifest['dependencies'] ?? null),
             'path' => $path,

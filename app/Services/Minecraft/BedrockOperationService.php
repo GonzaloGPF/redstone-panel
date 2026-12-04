@@ -53,6 +53,7 @@ class BedrockOperationService
         private readonly WorldTrashService $trash,
         private readonly AddonLibraryService $addons,
         private readonly AddonTrashService $addonTrash,
+        private readonly BedrockReleaseService $releases,
     ) {}
 
     public function run(ServerOperation $operation): void
@@ -497,7 +498,12 @@ class BedrockOperationService
             $this->unpackInnerPacks($unpacked);
             $this->deleteLinks($unpacked);
 
-            $packs = array_values(array_filter(array_map($this->addons->read(...), $this->addons->packsIn($unpacked))));
+            $packs = [];
+
+            foreach ($this->addons->packsIn($unpacked) as $folder) {
+                $pack = $this->addons->read($folder);
+                $pack ? $packs[] = $pack : $operation->addLog('Skipping '.Str::after($folder, "$unpacked/").': '.$this->addons->problemOf($folder));
+            }
 
             if ($packs === []) {
                 throw new RuntimeException('There is no pack in it (no manifest.json of a pack)');
@@ -519,6 +525,8 @@ class BedrockOperationService
                         $this->addons->install($pack['path']);
                     }
 
+                    $this->warnAboutAddons($operation, $packs);
+
                     foreach ($worlds as $folder) {
                         $operation->addLog("Updating the addons of $folder");
                         $this->playAddons($folder, $this->addons->packsOf($this->serverPath("worlds/$folder")));
@@ -528,6 +536,29 @@ class BedrockOperationService
         } finally {
             File::deleteDirectory($unpacked);
             File::delete($upload);
+        }
+    }
+
+    /**
+     * Writes in the log what can keep the packs installed from working: the packs they need that are not in the
+     * addons, and a version of Minecraft newer than the one of the server.
+     *
+     * @param  list<Pack>  $packs
+     */
+    private function warnAboutAddons(ServerOperation $operation, array $packs): void
+    {
+        $server = $this->server->status()['version'];
+
+        foreach ($packs as $pack) {
+            if ($missing = $this->addons->missingFor($pack)) {
+                $operation->addLog("Warning: {$pack['name']} needs packs that are not in the addons: ".implode(', ', $missing));
+            }
+
+            $needed = $pack['minEngineVersion'] ? implode('.', $pack['minEngineVersion']) : null;
+
+            if ($needed && $server && $this->releases->isNewer($needed, $server)) {
+                $operation->addLog("Warning: {$pack['name']} needs Minecraft $needed or newer, and the server has $server");
+            }
         }
     }
 

@@ -109,6 +109,22 @@ async function trash(addon: Addon) {
             v-text="addon.description"
           />
           <span
+            v-if="addon.missing.length"
+            class="text-xs text-red-600 dark:text-red-400"
+            data-addon-missing
+            v-text="Translator.tl('addon_missing')"
+          />
+          <span
+            v-if="addon.needsNewerServer"
+            class="text-xs text-red-600 dark:text-red-400"
+            data-addon-newer
+            v-text="
+              Translator.tl('addon_newer_server', {
+                version: addon.minEngineVersion ?? '',
+              })
+            "
+          />
+          <span
             v-if="addon.scripts"
             class="text-xs text-amber-700 dark:text-amber-400"
             data-addon-scripts

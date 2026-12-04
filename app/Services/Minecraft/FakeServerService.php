@@ -73,9 +73,9 @@ class FakeServerService implements MinecraftServerInterface
     public function addons(): array
     {
         return [
-            ['uuid' => '8a1c3e52-6f0b-4d7e-9c21-3b5f7a9d1e40', 'name' => 'Furniture', 'description' => 'Chairs, tables and lamps', 'type' => 'behavior', 'version' => '1.4.0', 'scripts' => true, 'dependencies' => ['2b7e9f14-3c6a-4e85-b0d2-7f1a5c8e3d96'], 'size' => 1_572_864, 'worlds' => ['Bedrock level']],
-            ['uuid' => '2b7e9f14-3c6a-4e85-b0d2-7f1a5c8e3d96', 'name' => 'Furniture textures', 'description' => 'The textures of Furniture', 'type' => 'resource', 'version' => '1.4.0', 'scripts' => false, 'dependencies' => [], 'size' => 4_194_304, 'worlds' => ['Bedrock level']],
-            ['uuid' => 'c4d2a8e6-1b3f-4a59-8e7c-0d6b2f9a4c15', 'name' => 'Soft leaves', 'description' => 'Leaves that look softer', 'type' => 'resource', 'version' => '2.0.1', 'scripts' => false, 'dependencies' => [], 'size' => 786_432, 'worlds' => []],
+            ['uuid' => '8a1c3e52-6f0b-4d7e-9c21-3b5f7a9d1e40', 'name' => 'Furniture', 'description' => 'Chairs, tables and lamps', 'type' => 'behavior', 'version' => '1.4.0', 'minEngineVersion' => '1.21.0', 'scripts' => true, 'dependencies' => ['2b7e9f14-3c6a-4e85-b0d2-7f1a5c8e3d96'], 'missing' => [], 'size' => 1_572_864, 'worlds' => ['Bedrock level']],
+            ['uuid' => '2b7e9f14-3c6a-4e85-b0d2-7f1a5c8e3d96', 'name' => 'Furniture textures', 'description' => 'The textures of Furniture', 'type' => 'resource', 'version' => '1.4.0', 'minEngineVersion' => '1.21.0', 'scripts' => false, 'dependencies' => [], 'missing' => [], 'size' => 4_194_304, 'worlds' => ['Bedrock level']],
+            ['uuid' => 'c4d2a8e6-1b3f-4a59-8e7c-0d6b2f9a4c15', 'name' => 'Soft leaves', 'description' => 'Leaves that look softer', 'type' => 'resource', 'version' => '2.0.1', 'minEngineVersion' => '1.26.0', 'scripts' => false, 'dependencies' => ['5d3c1b2a-9e8f-4a7b-8c6d-0e1f2a3b4c5d'], 'missing' => ['5d3c1b2a-9e8f-4a7b-8c6d-0e1f2a3b4c5d'], 'size' => 786_432, 'worlds' => []],
         ];
     }
 

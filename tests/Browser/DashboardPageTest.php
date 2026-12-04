@@ -483,7 +483,7 @@ test('an admin moves a world to the trash and takes one out of it, which says wh
         ->assertNoJavaScriptErrors();
 });
 
-test('an admin sees the addons, with the worlds that play them and a warning for the ones with scripts', function () {
+test('an admin sees the addons, with the worlds that play them and warnings for the ones with scripts, missing packs or a newer Minecraft', function () {
     $page = visit(route('dashboard.show', absolute: false));
 
     expectDashboardLoaded($page);
@@ -494,6 +494,10 @@ test('an admin sees the addons, with the worlds that play them and a warning for
         ->assertSeeIn('[data-addon]:first-child [data-addon-worlds]', 'Played in: Bedrock level')
         ->assertSeeIn('[data-addon]:first-child [data-addon-scripts]', 'experiments of the world')
         ->assertCount('[data-addon-scripts]', 1)
+        ->assertSeeIn('[data-addon]:last-child [data-addon-missing]', 'It needs a pack that is not in the addons')
+        ->assertSeeIn('[data-addon]:last-child [data-addon-newer]', 'It needs Minecraft 1.26.0 or newer')
+        ->assertCount('[data-addon-missing]', 1)
+        ->assertCount('[data-addon-newer]', 1)
         ->assertSeeIn('[data-addon]:last-child [data-addon-worlds]', 'No world plays it')
         ->assertSeeIn('[data-world][data-current="true"] [data-world-addons]', 'Addons (2)')
         ->assertSeeIn('[data-world][data-current="false"] [data-world-addons]', 'Addons')
