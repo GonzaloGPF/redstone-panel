@@ -23,6 +23,8 @@ namespace App\Interfaces;
  * @phpstan-type World array{name: string, folder: string, current: bool, size: int, modifiedAt: ?string}
  * @phpstan-type Backup array{name: string, world: string, size: int, createdAt: string}
  * @phpstan-type TrashedWorld array{name: string, entry: string, folder: string, size: int, trashedAt: string, purgedAt: string}
+ * @phpstan-type Addon array{uuid: string, name: string, description: string, type: 'resource'|'behavior', version: string, scripts: bool, dependencies: list<string>, size: int, worlds: list<string>}
+ * @phpstan-type TrashedAddon array{uuid: string, name: string, type: 'resource'|'behavior', version: string, entry: string, size: int, trashedAt: string, purgedAt: string}
  * @phpstan-type GameSettings array{
  *     levelName: ?string,
  *     gameMode: ?string,
@@ -62,6 +64,21 @@ interface MinecraftServerInterface
      * @return list<TrashedWorld>
      */
     public function trashedWorlds(): array;
+
+    /**
+     * The addons of the panel, by name: the packs of resources and of behavior uploaded to it, with the folders of
+     * the worlds that play each one, and whether it has scripts (which can need the experiments of the world).
+     *
+     * @return list<Addon>
+     */
+    public function addons(): array;
+
+    /**
+     * The addons of the trash, the last trashed first, with their name in the trash and when they are deleted for good.
+     *
+     * @return list<TrashedAddon>
+     */
+    public function trashedAddons(): array;
 
     /**
      * The settings of the game that can be told to anybody (no seeds, ports nor passwords).

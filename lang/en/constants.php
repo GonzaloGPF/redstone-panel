@@ -36,6 +36,10 @@ return [
         'import_world' => 'World import',
         'trash_world' => 'World to the trash',
         'restore_world' => 'World restore',
+        'install_addon' => 'Addon upload',
+        'update_world_addons' => 'World addons',
+        'trash_addon' => 'Addon to the trash',
+        'restore_addon' => 'Addon restore',
     ],
     'game_modes' => [
         'survival' => 'Survival',

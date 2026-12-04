@@ -226,6 +226,16 @@ function fakeServer(array $status = []): MinecraftServerInterface
             return app(FakeServerService::class)->trashedWorlds();
         }
 
+        public function addons(): array
+        {
+            return app(FakeServerService::class)->addons();
+        }
+
+        public function trashedAddons(): array
+        {
+            return app(FakeServerService::class)->trashedAddons();
+        }
+
         public function settings(): array
         {
             return app(FakeServerService::class)->settings();

@@ -31,4 +31,16 @@ enum ServerOperationTypes: string
 
     /** A world of the trash goes back to the worlds: the target is its name in the trash */
     case RESTORE_WORLD = 'restore_world';
+
+    /** The packs of a .mcpack or .mcaddon file are added to the addons: the target is the name of the uploaded file */
+    case INSTALL_ADDON = 'install_addon';
+
+    /** A world plays the addons given and no other one: the target is the folder of the world, and the payload them */
+    case UPDATE_WORLD_ADDONS = 'update_world_addons';
+
+    /** An addon leaves the worlds that play it and goes to the trash: the target is its UUID */
+    case TRASH_ADDON = 'trash_addon';
+
+    /** An addon of the trash goes back to the addons: the target is its name in the trash */
+    case RESTORE_ADDON = 'restore_addon';
 }

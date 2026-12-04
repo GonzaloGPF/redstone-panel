@@ -24,6 +24,8 @@ use RuntimeException;
  * @phpstan-import-type GameSettings from MinecraftServerInterface
  * @phpstan-import-type Backup from MinecraftServerInterface
  * @phpstan-import-type TrashedWorld from MinecraftServerInterface
+ * @phpstan-import-type Addon from MinecraftServerInterface
+ * @phpstan-import-type TrashedAddon from MinecraftServerInterface
  */
 class BedrockServerService implements MinecraftServerInterface
 {
@@ -110,6 +112,55 @@ class BedrockServerService implements MinecraftServerInterface
             'trashedAt' => $entry['trashedAt']->toIso8601String(),
             'purgedAt' => $trash->purgedAt($entry['trashedAt'])->toIso8601String(),
         ], $trash->entries());
+    }
+
+    /**
+     * The packs of the library of addons (see AddonLibraryService), with the worlds that list them.
+     *
+     * @return list<Addon>
+     */
+    public function addons(): array
+    {
+        $library = app(AddonLibraryService::class);
+        $worlds = $library->worldsPacks();
+
+        return array_map(fn (array $pack) => [
+            'uuid' => $pack['uuid'],
+            'name' => $pack['name'],
+            'description' => $pack['description'],
+            'type' => $pack['type'],
+            'version' => implode('.', $pack['version']),
+            'scripts' => $pack['scripts'],
+            'dependencies' => $pack['dependencies'],
+            'size' => $this->directorySize($pack['path']),
+            'worlds' => array_keys(array_filter($worlds, fn (array $packs) => in_array($pack['uuid'], $packs, true))),
+        ], $library->packs());
+    }
+
+    /**
+     * The packs of the trash of the addons (see AddonTrashService).
+     *
+     * @return list<TrashedAddon>
+     */
+    public function trashedAddons(): array
+    {
+        $trash = app(AddonTrashService::class);
+        $library = app(AddonLibraryService::class);
+
+        return array_values(array_filter(array_map(function (array $entry) use ($trash, $library) {
+            $pack = $library->read($entry['path']);
+
+            return $pack ? [
+                'uuid' => $pack['uuid'],
+                'name' => $pack['name'],
+                'type' => $pack['type'],
+                'version' => implode('.', $pack['version']),
+                'entry' => $entry['entry'],
+                'size' => $this->directorySize($entry['path']),
+                'trashedAt' => $entry['trashedAt']->toIso8601String(),
+                'purgedAt' => $trash->purgedAt($entry['trashedAt'])->toIso8601String(),
+            ] : null;
+        }, $trash->entries())));
     }
 
     /**

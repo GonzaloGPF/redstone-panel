@@ -40,6 +40,37 @@ export type TrashedWorld = {
   purgedAt: string
 }
 
+/** A pack uploaded to the panel, of resources (textures, sounds) or of behavior (entities, recipes, scripts) */
+export type Addon = {
+  uuid: string
+  name: string
+  description: string
+  type: 'resource' | 'behavior'
+  version: string
+  /** It has scripts, which can need the experiments of the world */
+  scripts: boolean
+  /** The UUIDs of the packs it needs: the worlds that play it play the ones of the panel too */
+  dependencies: string[]
+  /** In bytes */
+  size: number
+  /** The folders of the worlds that play it */
+  worlds: string[]
+}
+
+/** An addon of the trash, which is deleted for good at purgedAt */
+export type TrashedAddon = {
+  uuid: string
+  name: string
+  type: 'resource' | 'behavior'
+  version: string
+  /** Its name in the trash, which restores it */
+  entry: string
+  /** In bytes */
+  size: number
+  trashedAt: string
+  purgedAt: string
+}
+
 export type GameSettings = {
   levelName: string | null
   gameMode: string | null
@@ -132,6 +163,10 @@ export type ServerOperationType =
   | 'import_world'
   | 'trash_world'
   | 'restore_world'
+  | 'install_addon'
+  | 'update_world_addons'
+  | 'trash_addon'
+  | 'restore_addon'
 
 /** The last switch of world or restore of a backup, with its log: in the dashboard, for the admins */
 export type ServerOperation = {

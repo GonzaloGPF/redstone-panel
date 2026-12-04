@@ -31,9 +31,15 @@ use Throwable;
  * level-name that is not in its worlds, so it is played from then on; the rest only move folders of worlds the server
  * does not play, so it goes on playing.
  *
+ * It also manages the addons (see AddonLibraryService): it adds the packs of an upload to them, chooses the ones a
+ * world plays, and moves them to the trash and back. A world reads its packs when it is loaded, so the server is
+ * restarted when the world it plays changes, and goes on otherwise.
+ *
  * It also backs up a world. While the server plays it, the server is told to hold its saves (save hold) and asked
  * until they are ready (save query): then it tells, in its log, the files to copy and their length, and the copy
  * of each file is cut to its length, as Bedrock asks for a consistent backup. Then it saves again (save resume).
+ *
+ * @phpstan-import-type Pack from AddonLibraryService
  */
 class BedrockOperationService
 {
@@ -45,6 +51,8 @@ class BedrockOperationService
         private readonly MinecraftServerInterface $server,
         private readonly ServerPropertiesService $properties,
         private readonly WorldTrashService $trash,
+        private readonly AddonLibraryService $addons,
+        private readonly AddonTrashService $addonTrash,
     ) {}
 
     public function run(ServerOperation $operation): void
@@ -61,6 +69,10 @@ class BedrockOperationService
                 ServerOperationTypes::IMPORT_WORLD => $this->importWorld($operation),
                 ServerOperationTypes::TRASH_WORLD => $this->trashWorld($operation),
                 ServerOperationTypes::RESTORE_WORLD => $this->restoreWorld($operation),
+                ServerOperationTypes::INSTALL_ADDON => $this->installAddon($operation),
+                ServerOperationTypes::UPDATE_WORLD_ADDONS => $this->updateWorldAddons($operation),
+                ServerOperationTypes::TRASH_ADDON => $this->trashAddon($operation),
+                ServerOperationTypes::RESTORE_ADDON => $this->restoreAddon($operation),
             };
         } catch (Throwable $exception) {
             $operation->addLog('Error: '.$exception->getMessage());
@@ -459,6 +471,261 @@ class BedrockOperationService
         $this->move($entry['path'], $this->serverPath("worlds/$folder"));
 
         return true;
+    }
+
+    /**
+     * Adds the packs of an uploaded .mcpack (a zip of a pack) or .mcaddon (a zip of several, or of their .mcpack) to
+     * the addons, replacing the versions they had, and deletes the upload. The worlds that played them get the new
+     * versions.
+     */
+    private function installAddon(ServerOperation $operation): bool
+    {
+        $name = $operation->target;
+        $upload = config()->string('minecraft.imports_path')."/$name";
+        $unpacked = $this->serverPath().'.addon';
+
+        if ($name !== basename($name) || ! File::exists($upload)) {
+            throw new RuntimeException("There is no upload $name");
+        }
+
+        File::deleteDirectory($unpacked);
+        File::ensureDirectoryExists($unpacked);
+
+        try {
+            $operation->addLog('Unpacking the addon');
+            $this->control->command(['unzip', '-q', $upload, '-d', $unpacked]);
+            $this->unpackInnerPacks($unpacked);
+            $this->deleteLinks($unpacked);
+
+            $packs = array_values(array_filter(array_map($this->addons->read(...), $this->addons->packsIn($unpacked))));
+
+            if ($packs === []) {
+                throw new RuntimeException('There is no pack in it (no manifest.json of a pack)');
+            }
+
+            $uuids = array_column($packs, 'uuid');
+            $worlds = array_keys(array_filter($this->addons->worldsPacks(), fn (array $played) => array_intersect($uuids, $played) !== []));
+
+            foreach ($packs as $pack) {
+                $operation->addLog("Adding {$pack['name']} ".implode('.', $pack['version'])." ({$pack['type']})");
+            }
+
+            return $this->changeAddons(
+                $operation,
+                $worlds,
+                array_map($this->addons->path(...), $uuids),
+                function () use ($operation, $packs, $worlds) {
+                    foreach ($packs as $pack) {
+                        $this->addons->install($pack['path']);
+                    }
+
+                    foreach ($worlds as $folder) {
+                        $operation->addLog("Updating the addons of $folder");
+                        $this->playAddons($folder, $this->addons->packsOf($this->serverPath("worlds/$folder")));
+                    }
+                },
+            );
+        } finally {
+            File::deleteDirectory($unpacked);
+            File::delete($upload);
+        }
+    }
+
+    /**
+     * Makes a world play the addons of the payload, with the ones they need, and no other one of the addons.
+     */
+    private function updateWorldAddons(ServerOperation $operation): bool
+    {
+        $folder = $operation->target;
+        $addons = $operation->payload['addons'] ?? [];
+
+        if ($folder !== basename($folder) || ! File::isDirectory($this->serverPath("worlds/$folder"))) {
+            throw new RuntimeException("There is no world $folder");
+        }
+
+        $uuids = array_values(array_filter(is_array($addons) ? $addons : [], 'is_string'));
+        $missing = array_filter($uuids, fn (string $uuid) => ! $this->addons->pack($uuid));
+
+        if ($missing !== []) {
+            throw new RuntimeException('There are no addons '.implode(', ', $missing));
+        }
+
+        $names = array_column($this->withDependencies($uuids), 'name');
+        $operation->addLog($names ? "$folder plays ".implode(', ', $names) : "$folder plays no addons");
+
+        return $this->changeAddons($operation, [$folder], [], fn () => $this->playAddons($folder, $uuids));
+    }
+
+    /**
+     * Takes an addon out of the worlds that play it and moves it to the trash.
+     */
+    private function trashAddon(ServerOperation $operation): bool
+    {
+        $pack = $this->addons->pack($operation->target) ?? throw new RuntimeException("There is no addon {$operation->target}");
+        $worlds = $this->addons->worldsWith($pack['uuid']);
+
+        $takenOut = $this->changeAddons($operation, $worlds, [], function () use ($operation, $pack, $worlds) {
+            foreach ($worlds as $folder) {
+                $operation->addLog("Taking {$pack['name']} out of $folder");
+                $played = $this->addons->packsOf($this->serverPath("worlds/$folder"));
+                $this->playAddons($folder, array_values(array_diff($played, [$pack['uuid']])));
+            }
+        });
+
+        if (! $takenOut) {
+            return false;
+        }
+
+        $operation->addLog("Moving {$pack['name']} to the trash as ".$this->addonTrash->trash($pack['path']));
+
+        return true;
+    }
+
+    /**
+     * Moves an addon of the trash back to the addons, played by no world.
+     */
+    private function restoreAddon(ServerOperation $operation): bool
+    {
+        $entry = $this->addonTrash->entry($operation->target) ?? throw new RuntimeException("There is no addon {$operation->target} in the trash");
+        $pack = $this->addons->read($entry['path']) ?? throw new RuntimeException("{$entry['entry']} is not a pack");
+
+        if ($this->addons->pack($pack['uuid'])) {
+            throw new RuntimeException("{$pack['name']} is in the addons already");
+        }
+
+        $operation->addLog("Moving {$pack['name']} back to the addons");
+        $this->addons->install($entry['path']);
+
+        return true;
+    }
+
+    /**
+     * Makes a world play the addons given, with the ones they need, and no other one of the addons.
+     *
+     * @param  list<string>  $uuids
+     */
+    private function playAddons(string $folder, array $uuids): void
+    {
+        $this->addons->play($this->serverPath("worlds/$folder"), $this->withDependencies($uuids));
+    }
+
+    /**
+     * The addons given, with the ones they need that are in the addons too (the rest can be packs of the game).
+     *
+     * @param  list<string>  $uuids
+     * @return list<Pack>
+     */
+    private function withDependencies(array $uuids): array
+    {
+        $packs = [];
+        $pending = $uuids;
+
+        while ($pending !== []) {
+            $uuid = array_shift($pending);
+
+            if (isset($packs[$uuid]) || ! ($pack = $this->addons->pack($uuid))) {
+                continue;
+            }
+
+            $packs[$uuid] = $pack;
+            array_push($pending, ...$pack['dependencies']);
+        }
+
+        return array_values($packs);
+    }
+
+    /**
+     * Makes a change to the addons of some worlds. When the server plays one of them, it is made with the server
+     * stopped, after warning the players, as a world reads its packs when it is loaded; otherwise the server goes on.
+     * When something goes wrong, the packs of the worlds and the $paths are put back as they were.
+     *
+     * @param  list<string>  $worlds  Their folders
+     * @param  list<string>  $paths  The files and folders the change touches besides the worlds
+     * @param  Closure(): void  $change
+     */
+    private function changeAddons(ServerOperation $operation, array $worlds, array $paths, Closure $change): bool
+    {
+        $snapshot = $this->serverPath().'.addons';
+        $kept = [
+            ...$paths,
+            ...array_merge([], ...array_map(fn (string $folder) => $this->addons->worldFiles($this->serverPath("worlds/$folder")), $worlds)),
+        ];
+
+        $this->keep($kept, $snapshot);
+
+        $putBack = fn () => $this->putBack($kept, $snapshot);
+
+        try {
+            if (in_array($this->levelName(), $worlds, true)) {
+                $this->warnOfRestart($operation);
+
+                return $this->whileStopped($operation, $change, $putBack);
+            }
+
+            try {
+                $change();
+            } catch (Throwable $exception) {
+                $operation->addLog('Putting everything back as it was');
+                $putBack();
+
+                throw $exception;
+            }
+
+            return true;
+        } finally {
+            File::deleteDirectory($snapshot);
+        }
+    }
+
+    /**
+     * Copies the files and folders given, the ones that are there, to a folder, to put them back if needed.
+     *
+     * @param  list<string>  $paths
+     */
+    private function keep(array $paths, string $copy): void
+    {
+        File::deleteDirectory($copy);
+        File::ensureDirectoryExists($copy);
+
+        foreach ($paths as $index => $path) {
+            if (File::isDirectory($path)) {
+                File::copyDirectory($path, "$copy/$index");
+            } elseif (File::isFile($path)) {
+                File::copy($path, "$copy/$index");
+            }
+        }
+    }
+
+    /**
+     * Leaves the files and folders given as keep() found them: the ones that were not there are deleted.
+     *
+     * @param  list<string>  $paths
+     */
+    private function putBack(array $paths, string $copy): void
+    {
+        foreach ($paths as $index => $path) {
+            File::isDirectory($path) ? File::deleteDirectory($path) : File::delete($path);
+
+            if (File::isDirectory("$copy/$index")) {
+                File::copyDirectory("$copy/$index", $path);
+            } elseif (File::isFile("$copy/$index")) {
+                File::ensureDirectoryExists(dirname($path));
+                File::copy("$copy/$index", $path);
+            }
+        }
+    }
+
+    /**
+     * Unpacks the .mcpack files of an unpacked .mcaddon, each one in a folder next to it, and deletes them.
+     */
+    private function unpackInnerPacks(string $path): void
+    {
+        foreach (File::allFiles($path) as $file) {
+            if (in_array(strtolower($file->getExtension()), ['mcpack', 'zip'], true)) {
+                $this->control->command(['unzip', '-q', $file->getPathname(), '-d', $file->getPathname().'.unpacked']);
+                File::delete($file->getPathname());
+            }
+        }
     }
 
     /**
