@@ -13,6 +13,8 @@ const items = computed<MenuItem[]>(() =>
   getConstants('languages').map(({ id, label }) => ({
     label,
     class: Translator.getLocale() === id ? 'font-semibold' : undefined,
+    // Choosing the language in use would do nothing
+    disabled: Translator.getLocale() === id,
     command: () => updateLanguage(id),
   }))
 )
