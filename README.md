@@ -8,6 +8,11 @@ It is also a portfolio project: a real (if tiny) production app built with the s
 
 > Status: in production at [mine.zalospace.com](https://mine.zalospace.com), deployed on every push. See the [roadmap](#roadmap).
 
+**Tutorials** (in Spanish): how to build a smaller version of this panel, step by step, with its own example repository, [bedrock-panel](https://github.com/GonzaloGPF/bedrock-panel):
+
+1. [Panel de Minecraft (1): el estado](https://zalospace.com/tutorials/es/minecraft_panel): the machine, the server as a systemd service, its log and its console, and a page with its status.
+2. [Panel de Minecraft (2): copias y actualizaciones](https://zalospace.com/tutorials/es/minecraft_backups): backups while the world is played, and upgrades to the latest release.
+
 ## Features
 
 **The server**
