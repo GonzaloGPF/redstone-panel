@@ -50,6 +50,8 @@ return [
     'new_users_per_month' => 'New users per month',
     'last_12_months' => 'Last 12 months',
     'home' => 'Home',
+    'server' => 'Server',
+    'see_server' => 'See the server',
     'about' => 'About',
     'tagline' => 'Your private Minecraft Bedrock server, under control: status, players, updates and worlds.',
     'server_status' => 'Server status',

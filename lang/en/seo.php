@@ -7,9 +7,15 @@ return [
     'pages' => [
         'root' => [
             'title' => ':app · Minecraft Bedrock server',
-            'description' => 'See whether the server is online, who is playing now and which world is active.',
+            'description' => 'The panel of a private Minecraft Bedrock server: its status, its players, its updates and its worlds.',
         ],
-        // Keyed by the name of the route: about.show
+        // Keyed by the name of the route: server.show, about.show
+        'server' => [
+            'show' => [
+                'title' => 'The server · :app',
+                'description' => 'See whether the server is online, who is playing now and which world is active.',
+            ],
+        ],
         'about' => [
             'show' => [
                 'title' => 'About :app',

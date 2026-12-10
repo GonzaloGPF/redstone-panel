@@ -7,9 +7,15 @@ return [
     'pages' => [
         'root' => [
             'title' => ':app · Servidor de Minecraft Bedrock',
-            'description' => 'Mira si el servidor está en línea, quién juega ahora y qué mundo está activo.',
+            'description' => 'El panel de un servidor privado de Minecraft Bedrock: su estado, sus jugadores, sus actualizaciones y sus mundos.',
         ],
-        // Keyed by the name of the route: about.show
+        // Keyed by the name of the route: server.show, about.show
+        'server' => [
+            'show' => [
+                'title' => 'El servidor · :app',
+                'description' => 'Mira si el servidor está en línea, quién juega ahora y qué mundo está activo.',
+            ],
+        ],
         'about' => [
             'show' => [
                 'title' => 'Sobre :app',

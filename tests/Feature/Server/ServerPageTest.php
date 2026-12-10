@@ -15,10 +15,10 @@ beforeEach(function () {
 });
 
 it('tells anybody about the server, deferred: its status, versions, worlds and game', function () {
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertSuccessful()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Root/RootPage', false)
+            ->component('Server/ServerPage', false)
             ->missing('server')
             ->missing('overview')
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
@@ -37,7 +37,7 @@ it('tells anybody about the server, deferred: its status, versions, worlds and g
 it('does not tell a guest the address of the server, nor the log of the upgrades', function () {
     ServerUpgrade::factory()->succeeded()->create(['log' => [['at' => now()->toIso8601String(), 'message' => 'Upgrade finished']]]);
 
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->missing('server.address')
@@ -49,7 +49,7 @@ it('tells a user the address, and nobody the log of the upgrades, which is in th
     $this->signIn(User::factory()->create(['role' => $role]));
     ServerUpgrade::factory()->succeeded()->create(['log' => [['at' => now()->toIso8601String(), 'message' => 'Upgrade finished']]]);
 
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->has('server.address')
@@ -61,7 +61,7 @@ it('knows the four parts of the version when the last upgrade installed it', fun
     fakeServer(['version' => '1.26.66']);
     ServerUpgrade::factory()->succeeded()->create(['to_version' => '1.26.66.1']);
 
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->where('overview.installedVersion', '1.26.66.1')
@@ -72,7 +72,7 @@ it('takes the version of the last upgrade when the server does not answer', func
     fakeServer(['online' => false, 'version' => null]);
     ServerUpgrade::factory()->succeeded()->create(['to_version' => '1.26.52.3']);
 
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->where('server.online', false)
@@ -91,7 +91,7 @@ it('tells anybody how many have played and are playing, and only the users who t
         $this->signIn(User::factory()->create(['role' => Roles::USER]));
     }
 
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->where('overview.players.total', 2)
@@ -109,7 +109,7 @@ it('knows the four parts of the version from the log of the server', function ()
     fakeServer(['version' => '1.26.52']);
     Cache::forever(BedrockLogService::VERSION_KEY, '1.26.52.3');
 
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('server', fn (Assert $reload) => $reload
                 ->where('overview.installedVersion', '1.26.52.3')
