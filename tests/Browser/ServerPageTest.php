@@ -43,7 +43,7 @@ beforeEach(function () {
 });
 
 test('a guest sees the status, the versions, the game and the worlds, but not the address', function () {
-    $page = visit('/');
+    $page = visit('/server');
     waitForOverview($page);
 
     $page->assertSee('Server status')
@@ -61,7 +61,7 @@ test('a guest sees the status, the versions, the game and the worlds, but not th
 });
 
 test('each world has its own block, and the one being played is the block of the status of the server', function () {
-    $page = visit('/');
+    $page = visit('/server');
     waitForOverview($page);
 
     $blocks = fn (string $selector) => $page->script("Array.from(document.querySelectorAll('{$selector}'), (block) => block.dataset.block)");
@@ -112,12 +112,12 @@ test('cancelling the confirmation does not upgrade the server', function () {
     Queue::assertNothingPushed();
 });
 
-test('the home page tells whether there is an upgrade, but nobody upgrades from it, not even an admin', function () {
+test('the page of the server tells whether there is an upgrade, but nobody upgrades from it, not even an admin', function () {
     config(['minecraft.driver' => 'bedrock']);
     fakeServer(['version' => '1.26.52']);
     $this->actingAs(User::factory()->admin()->create(['language' => Languages::EN]));
 
-    $page = visit('/');
+    $page = visit('/server');
     waitForOverview($page);
 
     $page->assertSee('Update available')
@@ -130,7 +130,7 @@ test('a user sees the address but cannot upgrade the server', function () {
     fakeServer(['version' => '1.26.52']);
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
 
-    $page = visit('/');
+    $page = visit('/server');
     waitForOverview($page);
 
     $page->assertSee(':19132')
@@ -159,7 +159,7 @@ test('the overview of the server is translated', function () {
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::ES]));
     ServerUpgrade::factory()->failed()->create();
 
-    $page = visit('/');
+    $page = visit('/server');
     waitForOverview($page);
 
     $page->assertSee('Actualización disponible')
@@ -174,7 +174,7 @@ test('a guest sees how many have played and are playing, and a user who they are
     PlayerSession::factory()->for($steve)->open()->create(['connected_at' => now()->subMinutes(75)->subSeconds(20)]); // MySQL rounds the fractions of a second
     Player::factory()->create(['name' => 'Alex_Rose', 'last_seen_at' => now()->subWeek()]);
 
-    $guest = visit('/');
+    $guest = visit('/server');
     waitForOverview($guest);
 
     expect(texts($guest, '[data-players-total]'))->toBe(['2'])
@@ -182,7 +182,7 @@ test('a guest sees how many have played and are playing, and a user who they are
         ->and(texts($guest, '[data-player]'))->toBe([]);
 
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
-    $page = visit('/');
+    $page = visit('/server');
     waitForOverview($page);
 
     $page->assertSee('Playing')
@@ -193,11 +193,11 @@ test('a guest sees how many have played and are playing, and a user who they are
         ->and(texts($page, '[data-player] [data-playtime]')[0])->toBe('1 h 15 min');
 });
 
-test('the backups are listed in the dashboard, the newest first, with their size, and not in the home page', function () {
-    $home = visit('/');
-    waitForOverview($home);
+test('the backups are listed in the dashboard, the newest first, with their size, and not in the page of the server', function () {
+    $server = visit('/server');
+    waitForOverview($server);
 
-    $home->assertDontSee('Backups');
+    $server->assertDontSee('Backups');
 
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
     $page = visit(route('dashboard.show', absolute: false));
@@ -242,7 +242,7 @@ test('the activity is the hours played per month, by player for a user and all t
     ]);
     $month = now()->subMonth()->locale('en')->isoFormat('MMM YY');
 
-    $guest = visit('/');
+    $guest = visit('/server');
 
     expect(activityDescription($guest))->toStartWith('Hours played per month')
         ->toContain('Hours played - ')
@@ -250,7 +250,7 @@ test('the activity is the hours played per month, by player for a user and all t
         ->not->toContain('Steve42');
 
     $this->actingAs(User::factory()->create(['role' => Roles::USER, 'language' => Languages::EN]));
-    $page = visit('/');
+    $page = visit('/server');
 
     expect(activityDescription($page))->toContain('Steve42 - ')
         ->toContain("$month: 2")
@@ -261,7 +261,7 @@ test('the activity is the hours played per month, by player for a user and all t
 });
 
 test('the activity says there is no data when nobody has played in the last year', function () {
-    $page = visit('/');
+    $page = visit('/server');
     waitForOverview($page);
 
     for ($attempt = 0; $attempt < 30 && ! $page->script("document.querySelector('[data-activity-chart] .p-skeleton') === null"); $attempt++) {

@@ -10,7 +10,8 @@ it('gives the public pages their own title and description, for the search engin
         ->assertSee('<meta property="og:description" content="'.$description.'">', false)
         ->assertDontSee('name="robots"', false);
 })->with([
-    'the home' => ['/', 'RedstonePanel · Minecraft Bedrock server', 'See whether the server is online, who is playing now and which world is active.'],
+    'the home' => ['/', 'RedstonePanel · Minecraft Bedrock server', 'The panel of a private Minecraft Bedrock server: its status, its players, its updates and its worlds.'],
+    'the server' => ['/server', 'The server · RedstonePanel', 'See whether the server is online, who is playing now and which world is active.'],
     'about' => ['/about', 'About RedstonePanel', 'What RedstonePanel is, what it does and what it is built with: Laravel, Inertia with SSR, Vue and PrimeVue.'],
 ]);
 
@@ -58,6 +59,7 @@ it('lists only the public pages in the sitemap', function () {
         ->assertHeader('Content-Type', 'application/xml')
         ->assertSee('<?xml version="1.0" encoding="UTF-8"?>', false)
         ->assertSee('<loc>'.route('root').'</loc>', false)
+        ->assertSee('<loc>'.route('server.show').'</loc>', false)
         ->assertSee('<loc>'.route('about.show').'</loc>', false)
         ->assertDontSee(route('dashboard.show'), false)
         ->assertDontSee(route('login'), false);

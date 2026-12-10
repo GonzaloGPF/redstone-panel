@@ -12,7 +12,7 @@ return [
     |
     */
 
-    'indexable_routes' => ['root', 'about.show'],
+    'indexable_routes' => ['root', 'server.show', 'about.show'],
 
     /*
     |--------------------------------------------------------------------------

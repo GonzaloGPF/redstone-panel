@@ -72,7 +72,7 @@ it('leaves out the months before the last 12, and has no players when nobody pla
         ->and(app(PlayerActivityService::class)->hoursByMonth(byPlayer: false)['players'])->toBe([]);
 });
 
-it('gives the activity to the home page in its own deferred group, by player only for the users', function (bool $logged) {
+it('gives the activity to the page of the server in its own deferred group, by player only for the users', function (bool $logged) {
     fakeLatestRelease();
     played($this->steve, '2026-11-10 20:00:00', 60);
     played($this->alex, '2026-11-11 20:00:00', 30);
@@ -81,7 +81,7 @@ it('gives the activity to the home page in its own deferred group, by player onl
         $this->signIn(User::factory()->create(['role' => Roles::USER]));
     }
 
-    $this->get(route('root'))
+    $this->get(route('server.show'))
         ->assertInertia(fn (Assert $page) => $page
             ->missing('activity')
             ->loadDeferredProps('activity', fn (Assert $reload) => $reload

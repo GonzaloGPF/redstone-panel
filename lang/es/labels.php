@@ -50,6 +50,8 @@ return [
     'new_users_per_month' => 'Nuevos usuarios por mes',
     'last_12_months' => 'Últimos 12 meses',
     'home' => 'Inicio',
+    'server' => 'Servidor',
+    'see_server' => 'Ver el servidor',
     'about' => 'Acerca de',
     'tagline' => 'Tu servidor privado de Minecraft Bedrock, bajo control: estado, jugadores, actualizaciones y mundos.',
     'server_status' => 'Estado del servidor',

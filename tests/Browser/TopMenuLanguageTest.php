@@ -129,6 +129,17 @@ test('the languages are named in the language of the page, and the one in use is
     expect($page->script("document.querySelector('li.font-semibold')?.getAttribute('aria-label')"))->toBe('Español');
 });
 
+test('the language in use cannot be chosen again, and the others can', function () {
+    config(['app.locale' => 'en']);
+
+    $page = visit('/');
+
+    $page->click('[aria-label="Language"]')
+        ->assertAttribute('li[aria-label="English"]', 'aria-disabled', 'true')
+        ->assertAttribute('li[aria-label="Spanish"]', 'aria-disabled', 'false')
+        ->assertNoJavaScriptErrors();
+});
+
 test('the language is not lost when the theme is chosen, and the other way round', function () {
     config(['app.locale' => 'en']);
 

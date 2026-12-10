@@ -11,6 +11,7 @@ use App\Http\Controllers\RootController;
 use App\Http\Controllers\ServerAddonController;
 use App\Http\Controllers\ServerAddonTrashController;
 use App\Http\Controllers\ServerBackupController;
+use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerMessageController;
 use App\Http\Controllers\ServerRestoreController;
 use App\Http\Controllers\ServerSettingsController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\UserTrashController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [RootController::class, 'show'])->name('root');
+Route::get('/server', [ServerController::class, 'show'])->name('server.show');
 Route::get('/about', [AboutController::class, 'show'])->name('about.show');
 Route::put('/language', [LanguageController::class, 'update'])->name('language.update');
 Route::get('/sitemap.xml', [SitemapController::class, 'show'])->name('sitemap.show');

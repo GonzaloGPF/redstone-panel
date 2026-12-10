@@ -16,6 +16,11 @@ const items = computed(() => [
     href: '/',
   },
   {
+    label: Translator.tl('server'),
+    icon: 'dns',
+    href: route('server.show'),
+  },
+  {
     label: Translator.tl('about'),
     icon: 'info',
     href: route('about.show'),
