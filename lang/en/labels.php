@@ -54,6 +54,7 @@ return [
     'see_server' => 'See the server',
     'about' => 'About',
     'tagline' => 'Your private Minecraft Bedrock server, under control: status, players, updates and worlds.',
+    'download_minecraft' => 'Download Minecraft',
     'server_status' => 'Server status',
     'online' => 'Online',
     'offline' => 'Offline',

@@ -54,6 +54,7 @@ return [
     'see_server' => 'Ver el servidor',
     'about' => 'Acerca de',
     'tagline' => 'Tu servidor privado de Minecraft Bedrock, bajo control: estado, jugadores, actualizaciones y mundos.',
+    'download_minecraft' => 'Descargar Minecraft',
     'server_status' => 'Estado del servidor',
     'online' => 'En línea',
     'offline' => 'Apagado',
