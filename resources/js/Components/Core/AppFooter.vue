@@ -19,7 +19,7 @@ const items = computed(() => [
       <a
         href="https://www.minecraft.net/en-us/download"
         target="_blank"
-        rel="noopener noreferrer"
+        rel="noopener"
         :title="Translator.tl('download_minecraft')"
         class="transition-opacity hover:opacity-80"
       >
